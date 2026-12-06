@@ -15,8 +15,8 @@ npm install
 npm run dev
 ```
 
-Abra [http://localhost:3000](http://localhost:3000) para visualizar a página
-inicial provisória.
+Abra [http://localhost:3000](http://localhost:3000) para acessar o dashboard
+provisório. A rota raiz redireciona para `/dashboard`.
 
 ## Verificações
 
@@ -28,8 +28,12 @@ npm run build
 ## Estrutura
 
 - `src/app`: rotas, layout raiz e estilos globais do App Router.
+- `src/app/(auth)`: páginas públicas `/login` e `/cadastro`, sem navegação principal.
+- `src/app/(dashboard)`: páginas `/dashboard`, `/pix`, `/extrato`, `/seguranca`,
+  `/assistente` e `/configuracoes`, compartilhando o layout da área do cliente.
 - `src/components/ui`: componentes shadcn/ui.
-- `src/components/layout` e `src/components/shared`: componentes reutilizáveis.
+- `src/components/layout`: marca, sidebar, header, navegação mobile e layout principal.
+- `src/components/shared`: componentes reutilizáveis, incluindo o placeholder de página.
 - `src/features`, `src/services`, `src/hooks`, `src/types`, `src/utils` e
   `src/styles`: áreas estruturais para funcionalidades futuras.
 
