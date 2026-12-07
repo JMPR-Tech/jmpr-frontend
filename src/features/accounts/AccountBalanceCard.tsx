@@ -1,0 +1,97 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Eye, EyeOff, ShieldCheck, WalletCards } from "lucide-react";
+import { accountMockData } from "@/mocks/accountMockData";
+
+const currencyFormatter = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+});
+
+function formatCurrency(value: number) {
+  return currencyFormatter.format(value);
+}
+
+export function AccountBalanceCard() {
+  const [balanceVisible, setBalanceVisible] = useState(true);
+  const maskedAccountNumber = `•••• ${accountMockData.account.numeroConta.slice(-4)}`;
+
+  return (
+    <section aria-labelledby="account-balance-title">
+      <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-[#236f70] to-[#183c3b] p-5 text-white shadow-lg shadow-primary/15 sm:p-8">
+        <ShieldCheck
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-7 -top-8 -z-10 size-48 rotate-12 text-white/[0.07] sm:-right-3 sm:-top-12 sm:size-64"
+          strokeWidth={1}
+        />
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-white/75">Conta digital</p>
+            <h2
+              id="account-balance-title"
+              className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl"
+            >
+              Minha conta
+            </h2>
+          </div>
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 sm:size-12">
+            <WalletCards aria-hidden="true" className="size-6" />
+          </span>
+        </div>
+
+        <p className="mt-5 text-sm font-semibold tracking-[0.12em] text-white/85">
+          {maskedAccountNumber}
+        </p>
+
+        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/15 pt-5">
+          <div>
+            <div className="flex items-center gap-2">
+              <p className="text-xs font-medium text-white/70">
+                Saldo disponível
+              </p>
+              <button
+                type="button"
+                aria-label={balanceVisible ? "Ocultar saldo" : "Exibir saldo"}
+                aria-pressed={!balanceVisible}
+                onClick={() => setBalanceVisible((visible) => !visible)}
+                className="inline-flex size-8 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                {balanceVisible ? (
+                  <EyeOff aria-hidden="true" className="size-4" />
+                ) : (
+                  <Eye aria-hidden="true" className="size-4" />
+                )}
+              </button>
+            </div>
+            <p className="text-lg font-semibold sm:text-2xl">
+              {balanceVisible
+                ? formatCurrency(accountMockData.account.saldo)
+                : "••••••"}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-white/70">
+              Aguardando verificação
+            </p>
+            <p className="mt-1 text-lg font-semibold sm:text-2xl">
+              {balanceVisible
+                ? formatCurrency(
+                    accountMockData.demonstration.awaitingVerification,
+                  )
+                : "••••••"}
+            </p>
+          </div>
+        </div>
+
+        <Link
+          href="/extrato"
+          className="mt-5 inline-flex min-h-10 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-primary transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+        >
+          Ver extrato
+        </Link>
+      </div>
+    </section>
+  );
+}
