@@ -1,12 +1,26 @@
-import { Bot } from "lucide-react";
-import { PagePlaceholder } from "@/components/shared/PagePlaceholder";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { AssistantChat } from "@/features/assistant/AssistantChat";
+import { createStatementMockData } from "@/mocks/statementMockData";
 
 export default function AssistentePage() {
   return (
-    <PagePlaceholder
-      title="Assistente"
-      description="O assistente virtual Jumper Guard estará disponível em breve."
-      icon={Bot}
-    />
+    <div className="mx-auto w-full max-w-5xl">
+      <Suspense
+        fallback={
+          <p role="status" className="text-sm text-muted-foreground">
+            Preparando o assistente demonstrativo...
+          </p>
+        }
+      >
+        <CurrentAssistantChat />
+      </Suspense>
+    </div>
   );
+}
+
+async function CurrentAssistantChat() {
+  await connection();
+
+  return <AssistantChat transactions={createStatementMockData()} />;
 }

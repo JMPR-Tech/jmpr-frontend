@@ -1,21 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, ShieldCheck, WalletCards } from "lucide-react";
+import { MoneyAmount } from "@/components/preferences/MoneyAmount";
+import { usePreferences } from "@/components/preferences/PreferencesProvider";
 import { accountMockData } from "@/mocks/accountMockData";
 
-const currencyFormatter = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
-
-function formatCurrency(value: number) {
-  return currencyFormatter.format(value);
-}
-
 export function AccountBalanceCard() {
-  const [balanceVisible, setBalanceVisible] = useState(true);
+  const { hideBalances, setHideBalances } = usePreferences();
   const maskedAccountNumber = `•••• ${accountMockData.account.numeroConta.slice(-4)}`;
 
   return (
@@ -53,22 +45,20 @@ export function AccountBalanceCard() {
               </p>
               <button
                 type="button"
-                aria-label={balanceVisible ? "Ocultar saldo" : "Exibir saldo"}
-                aria-pressed={!balanceVisible}
-                onClick={() => setBalanceVisible((visible) => !visible)}
+                aria-label={hideBalances ? "Exibir saldo" : "Ocultar saldo"}
+                aria-pressed={hideBalances}
+                onClick={() => setHideBalances((hidden) => !hidden)}
                 className="inline-flex size-8 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                {balanceVisible ? (
-                  <EyeOff aria-hidden="true" className="size-4" />
-                ) : (
+                {hideBalances ? (
                   <Eye aria-hidden="true" className="size-4" />
+                ) : (
+                  <EyeOff aria-hidden="true" className="size-4" />
                 )}
               </button>
             </div>
             <p className="text-lg font-semibold sm:text-2xl">
-              {balanceVisible
-                ? formatCurrency(accountMockData.account.saldo)
-                : "••••••"}
+              <MoneyAmount value={accountMockData.account.saldo} />
             </p>
           </div>
           <div>
@@ -76,11 +66,9 @@ export function AccountBalanceCard() {
               Aguardando verificação
             </p>
             <p className="mt-1 text-lg font-semibold sm:text-2xl">
-              {balanceVisible
-                ? formatCurrency(
-                    accountMockData.demonstration.awaitingVerification,
-                  )
-                : "••••••"}
+              <MoneyAmount
+                value={accountMockData.demonstration.awaitingVerification}
+              />
             </p>
           </div>
         </div>

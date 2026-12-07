@@ -1,7 +1,6 @@
 import {
   ArrowLeftRight,
   Bot,
-  CircleDollarSign,
   LayoutDashboard,
   LogOut,
   ReceiptText,
@@ -26,11 +25,6 @@ const accounts: NavigationItem = {
   href: "/contas",
   label: "Minhas contas",
   icon: WalletCards,
-};
-const deposits: NavigationItem = {
-  href: null,
-  label: "Depósitos",
-  icon: CircleDollarSign,
 };
 const pix: NavigationItem = {
   href: "/pix",
@@ -67,7 +61,6 @@ export const primaryNavigation: NavigationItem[] = [home, pix, statement];
 
 export const moreNavigation: NavigationItem[] = [
   accounts,
-  deposits,
   security,
   assistant,
   settings,
@@ -77,7 +70,6 @@ export const moreNavigation: NavigationItem[] = [
 export const allNavigation = [
   home,
   accounts,
-  deposits,
   pix,
   statement,
   security,
