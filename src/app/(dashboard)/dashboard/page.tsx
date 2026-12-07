@@ -10,21 +10,13 @@ import {
   WalletCards,
   type LucideIcon,
 } from "lucide-react";
+import { MoneyAmount } from "@/components/preferences/MoneyAmount";
 import { dashboardMockData } from "@/features/dashboard/mockData";
-
-const currencyFormatter = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
-
-function formatCurrency(value: number) {
-  return currencyFormatter.format(value);
-}
 
 const quickActions: {
   label: string;
   description: string;
-  href: string | null;
+  href: string;
   icon: LucideIcon;
 }[] = [
   {
@@ -42,13 +34,13 @@ const quickActions: {
   {
     label: "Segurança",
     description: "Proteja sua conta",
-    href: null,
+    href: "/seguranca",
     icon: ShieldCheck,
   },
   {
     label: "Assistente",
     description: "Tire suas dúvidas",
-    href: null,
+    href: "/assistente",
     icon: Bot,
   },
 ];
@@ -61,13 +53,7 @@ function QuickAction({
 }: (typeof quickActions)[number]) {
   const content = (
     <>
-      <span
-        className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
-          href
-            ? "bg-primary/10 text-primary"
-            : "bg-surface text-muted-foreground"
-        }`}
-      >
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
         <Icon aria-hidden="true" className="size-5" />
       </span>
       <span className="min-w-0">
@@ -78,20 +64,13 @@ function QuickAction({
       </span>
     </>
   );
-  const className = `flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-background p-3 transition-colors sm:gap-4 sm:p-4 ${
-    href
-      ? "hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      : "pointer-events-none cursor-not-allowed opacity-50"
-  }`;
+  const className =
+    "flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-background p-3 transition-colors hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-4 sm:p-4";
 
-  return href ? (
+  return (
     <Link href={href} className={className}>
       {content}
     </Link>
-  ) : (
-    <div aria-disabled="true" className={className}>
-      {content}
-    </div>
   );
 }
 
@@ -146,7 +125,7 @@ export default function DashboardPage() {
                 Saldo disponível
               </p>
               <p className="mt-1 text-lg font-semibold sm:text-2xl">
-                {formatCurrency(dashboardMockData.account.availableBalance)}
+                <MoneyAmount value={dashboardMockData.account.availableBalance} />
               </p>
             </div>
             <div>
@@ -154,9 +133,9 @@ export default function DashboardPage() {
                 Aguardando verificação
               </p>
               <p className="mt-1 text-lg font-semibold sm:text-2xl">
-                {formatCurrency(
-                  dashboardMockData.account.awaitingVerification,
-                )}
+                <MoneyAmount
+                  value={dashboardMockData.account.awaitingVerification}
+                />
               </p>
             </div>
           </div>
@@ -181,18 +160,6 @@ export default function DashboardPage() {
         aria-label="Proteção e informações do Pix"
         className="grid gap-3 lg:grid-cols-2"
       >
-        <article className="flex items-start gap-4 rounded-2xl border border-primary/15 bg-primary/5 p-5 sm:p-6">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <ShieldCheck aria-hidden="true" className="size-5" />
-          </span>
-          <div>
-            <h2 className="font-semibold">Proteção de Transações</h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Este recurso estará disponível em uma próxima etapa.
-            </p>
-          </div>
-        </article>
-
         <article className="flex items-start gap-4 rounded-2xl border border-[#d9d08a] bg-[#e8de88]/25 p-5 sm:p-6">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/70 text-primary">
             <PauseCircle aria-hidden="true" className="size-5" />
@@ -236,7 +203,7 @@ export default function DashboardPage() {
               </p>
             </div>
             <p className="mt-4 text-2xl font-semibold tracking-tight text-emerald-700">
-              {formatCurrency(dashboardMockData.cashFlow.inflows)}
+              <MoneyAmount value={dashboardMockData.cashFlow.inflows} />
             </p>
           </article>
           <article className="rounded-2xl border border-border bg-background p-5 sm:p-6">
@@ -249,7 +216,7 @@ export default function DashboardPage() {
               </p>
             </div>
             <p className="mt-4 text-2xl font-semibold tracking-tight text-rose-700">
-              {formatCurrency(dashboardMockData.cashFlow.outflows)}
+              <MoneyAmount value={dashboardMockData.cashFlow.outflows} />
             </p>
           </article>
         </div>
@@ -316,7 +283,7 @@ export default function DashboardPage() {
                   }`}
                 >
                   {incoming ? "+" : "−"}
-                  {formatCurrency(transaction.amount)}
+                  <MoneyAmount value={transaction.amount} />
                 </p>
               </article>
             );

@@ -6,8 +6,8 @@ import type {
   Movimentacao,
   NaturezaMovimentacao,
 } from "@/mocks/statementMockData";
+import { MoneyAmount } from "@/components/preferences/MoneyAmount";
 import {
-  formatCurrency,
   formatDateTime,
   getNatureLabel,
   getTransactionLabel,
@@ -125,7 +125,9 @@ export function StatementView({ transactions }: StatementViewProps) {
             </p>
           </div>
           <p className="mt-4 text-2xl font-semibold tracking-tight text-emerald-700 sm:text-3xl">
-            {formatCurrency(sumByNature(filteredTransactions, "ENTRADA"))}
+            <MoneyAmount
+              value={sumByNature(filteredTransactions, "ENTRADA")}
+            />
           </p>
         </article>
 
@@ -137,7 +139,7 @@ export function StatementView({ transactions }: StatementViewProps) {
             <p className="text-sm font-medium text-muted-foreground">Saídas</p>
           </div>
           <p className="mt-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            {formatCurrency(sumByNature(filteredTransactions, "SAIDA"))}
+            <MoneyAmount value={sumByNature(filteredTransactions, "SAIDA")} />
           </p>
         </article>
       </section>
@@ -295,7 +297,7 @@ export function StatementView({ transactions }: StatementViewProps) {
                       }`}
                     >
                       {isIncoming ? "+" : "-"}
-                      {formatCurrency(transaction.valor)}
+                      <MoneyAmount value={transaction.valor} />
                     </span>
                   </button>
                 </li>

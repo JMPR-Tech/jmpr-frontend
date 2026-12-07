@@ -6,8 +6,8 @@ import type {
   Movimentacao,
   NaturezaMovimentacao,
 } from "@/mocks/statementMockData";
+import { MoneyAmount } from "@/components/preferences/MoneyAmount";
 import {
-  formatCurrency,
   formatDateTime,
   getNatureLabel,
   getTransactionLabel,
@@ -134,7 +134,7 @@ export function TransactionDetailsModal({
             }`}
           >
             {transaction.natureza === "ENTRADA" ? "+" : "-"}
-            {formatCurrency(transaction.valor)}
+            <MoneyAmount value={transaction.valor} />
           </p>
         </div>
 
