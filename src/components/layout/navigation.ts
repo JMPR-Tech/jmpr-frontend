@@ -23,8 +23,8 @@ const home: NavigationItem = {
   icon: LayoutDashboard,
 };
 const accounts: NavigationItem = {
-  href: null,
-  label: "Contas",
+  href: "/contas",
+  label: "Minhas contas",
   icon: WalletCards,
 };
 const deposits: NavigationItem = {
