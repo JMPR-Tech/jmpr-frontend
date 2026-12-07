@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   BadgeCheck,
   CirclePause,
@@ -8,7 +7,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { SecurityToggle } from "@/features/security/SecurityToggle";
-import { securityMockData } from "@/mocks/securityMockData";
+import { usePreferences } from "@/components/preferences/PreferencesProvider";
 
 const pauseSteps = [
   {
@@ -21,7 +20,7 @@ const pauseSteps = [
     icon: CirclePause,
     title: "Pausamos se houver alto risco",
     description:
-      "A transferência fica aguardando verificação e o valor não sai da conta.",
+      "Com Pix com Pausa ativo, a transferência aguarda verificação e o valor não sai da conta.",
   },
   {
     icon: BadgeCheck,
@@ -32,12 +31,12 @@ const pauseSteps = [
 ];
 
 export function ProtectionSettings() {
-  const [protectionEnabled, setProtectionEnabled] = useState(
-    securityMockData.protectionEnabled,
-  );
-  const [pixPauseEnabled, setPixPauseEnabled] = useState(
-    securityMockData.pixPauseEnabled,
-  );
+  const {
+    protectionEnabled,
+    setProtectionEnabled,
+    pixPauseEnabled,
+    setPixPauseEnabled,
+  } = usePreferences();
 
   return (
     <div className="space-y-5">
@@ -96,8 +95,9 @@ export function ProtectionSettings() {
                 Pix com Pausa
               </h2>
               <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-                Uma proteção adicional: quando uma transação apresenta alto
-                risco, ela aguarda a sua verificação antes de ser concluída.
+                {pixPauseEnabled
+                  ? "Quando uma transação apresenta alto risco, ela aguarda sua verificação antes de ser concluída."
+                  : "Pix com Pausa está desativado; a demonstração não aplica espera adicional a transferências de alto risco."}
               </p>
               <p className="mt-2 text-xs font-medium text-[#716715]">
                 {pixPauseEnabled

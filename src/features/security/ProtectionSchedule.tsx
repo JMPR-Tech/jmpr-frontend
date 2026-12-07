@@ -4,51 +4,31 @@ import { useState, type FormEvent } from "react";
 import { CheckCircle2, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SecurityToggle } from "@/features/security/SecurityToggle";
-import { securityMockData } from "@/mocks/securityMockData";
-
-const weekDays = [
-  { value: 0, label: "Domingo", shortLabel: "Dom" },
-  { value: 1, label: "Segunda-feira", shortLabel: "Seg" },
-  { value: 2, label: "Terça-feira", shortLabel: "Ter" },
-  { value: 3, label: "Quarta-feira", shortLabel: "Qua" },
-  { value: 4, label: "Quinta-feira", shortLabel: "Qui" },
-  { value: 5, label: "Sexta-feira", shortLabel: "Sex" },
-  { value: 6, label: "Sábado", shortLabel: "Sáb" },
-];
-
-type ScheduleDraft = {
-  enabled: boolean;
-  startTime: string;
-  endTime: string;
-  selectedDays: number[];
-};
+import {
+  usePreferences,
+  type ProtectionSchedulePreference,
+} from "@/components/preferences/PreferencesProvider";
+import { protectionWeekDays } from "@/features/security/protectionScheduleDays";
 
 export function ProtectionSchedule() {
-  const [schedule, setSchedule] = useState<ScheduleDraft>(
-    securityMockData.schedule,
-  );
-  const [savedSchedule, setSavedSchedule] = useState<ScheduleDraft>(
-    securityMockData.schedule,
-  );
+  const {
+    protectionSchedule: schedule,
+    setProtectionSchedule,
+  } = usePreferences();
   const [showValidation, setShowValidation] = useState(false);
   const [savedMessage, setSavedMessage] = useState("");
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   const sameTime = schedule.startTime === schedule.endTime;
   const missingTime = !schedule.startTime || !schedule.endTime;
   const invalidTime = sameTime || missingTime;
   const noDaysSelected = schedule.selectedDays.length === 0;
   const crossesMidnight = schedule.startTime > schedule.endTime;
-  const hasUnsavedChanges =
-    schedule.enabled !== savedSchedule.enabled ||
-    schedule.startTime !== savedSchedule.startTime ||
-    schedule.endTime !== savedSchedule.endTime ||
-    schedule.selectedDays.length !== savedSchedule.selectedDays.length ||
-    schedule.selectedDays.some(
-      (day) => !savedSchedule.selectedDays.includes(day),
-    );
-
-  function updateSchedule(update: Partial<ScheduleDraft>) {
-    setSchedule((current) => ({ ...current, ...update }));
+  function updateSchedule(
+    update: Partial<ProtectionSchedulePreference>,
+  ) {
+    setProtectionSchedule((current) => ({ ...current, ...update }));
+    setHasUnsavedChanges(true);
     setSavedMessage("");
   }
 
@@ -69,12 +49,7 @@ export function ProtectionSchedule() {
       return;
     }
 
-    const nextSavedSchedule = {
-      ...schedule,
-      selectedDays: [...schedule.selectedDays],
-    };
-    setSavedSchedule(nextSavedSchedule);
-    setSchedule(nextSavedSchedule);
+    setHasUnsavedChanges(false);
     setShowValidation(false);
     setSavedMessage("Configuração salva nesta demonstração.");
   }
@@ -166,7 +141,7 @@ export function ProtectionSchedule() {
         >
           <legend className="mb-2 text-sm font-medium">Dias da semana</legend>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-            {weekDays.map(({ value, label, shortLabel }) => {
+            {protectionWeekDays.map(({ value, label, shortLabel }) => {
               const isSelected = schedule.selectedDays.includes(value);
 
               return (
@@ -197,9 +172,9 @@ export function ProtectionSchedule() {
 
         <p className="mt-4 rounded-2xl bg-surface/60 p-3.5 text-xs leading-5 text-muted-foreground">
           Este horário serve apenas para avisos adicionais: nunca bloqueia um
-          Pix de baixo risco. Pix de alto risco continua aguardando verificação
-          independentemente dos dias e horários. Nenhuma regra é aplicada à
-          tela Pix por esta configuração.
+          Pix de baixo risco. Com Pix com Pausa ativo, transferências de alto
+          risco aguardam verificação independentemente dos dias e horários.
+          Nenhuma regra de horário é aplicada à tela Pix por esta configuração.
           {schedule.enabled && crossesMidnight
             ? " O intervalo selecionado atravessa a meia-noite."
             : ""}

@@ -9,11 +9,13 @@ export type Message = {
 type ChatMessageProps = {
   message?: Message;
   isProcessing?: boolean;
+  hideBalances?: boolean;
 };
 
 export function ChatMessage({
   message,
   isProcessing = false,
+  hideBalances = false,
 }: ChatMessageProps) {
   const isUser = message?.sender === "user";
 
@@ -38,6 +40,11 @@ export function ChatMessage({
     return null;
   }
 
+  const messageText =
+    hideBalances && message.sender === "assistant"
+      ? message.text.replace(/R\$\s*[\d.]+,\d{2}/g, "••••••")
+      : message.text;
+
   return (
     <li
       className={`flex min-w-0 ${
@@ -61,7 +68,7 @@ export function ChatMessage({
             Assistente Jumper Guard
           </p>
         ) : null}
-        <p className="whitespace-pre-wrap text-sm leading-6">{message.text}</p>
+        <p className="whitespace-pre-wrap text-sm leading-6">{messageText}</p>
       </div>
     </li>
   );
