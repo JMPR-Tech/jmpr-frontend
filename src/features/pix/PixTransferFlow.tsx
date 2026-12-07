@@ -17,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { usePreferences } from "@/components/preferences/PreferencesProvider";
 import { PixProgress } from "@/features/pix/PixProgress";
 import { accountMockData } from "@/mocks/accountMockData";
 import {
@@ -177,6 +178,7 @@ export function PixTransferFlow() {
   );
   const [transaction, setTransaction] = useState<TransacaoPix | null>(null);
   const [cancelled, setCancelled] = useState(false);
+  const { pixPauseEnabled } = usePreferences();
 
   const recipient =
     pixMockData.contatos.find(
@@ -184,6 +186,7 @@ export function PixTransferFlow() {
     ) ?? null;
   const amount = parseAmount(amountValue);
   const isHighRisk = amount >= pixMockData.risk.highRiskAmountThreshold;
+  const pauseHighRiskTransfer = isHighRisk && pixPauseEnabled;
   const keyError = getKeyError(keyValue);
   const canContinue = Boolean(recipient) && amount > 0 && !keyError;
 
@@ -205,20 +208,22 @@ export function PixTransferFlow() {
     }
   }
 
-  function createPendingTransfer() {
+  function createTransfer(status: StatusPix) {
     if (!recipient || amount <= 0) {
       return;
     }
 
+    const requestedAt = new Date().toISOString();
     setTransaction({
       id: `pix-demo-${Date.now()}`,
       contaOrigem: accountMockData.account.id,
       contaDestino: recipient.conta.id,
       valor: amount,
       descricao: description.trim(),
-      status: "AGUARDANDO_CONFIRMACAO",
-      dataHoraSolicitacao: new Date().toISOString(),
-      dataHoraConfirmacao: null,
+      status,
+      dataHoraSolicitacao: requestedAt,
+      dataHoraConfirmacao:
+        status === "CONCLUIDA" ? requestedAt : null,
     });
     setCancelled(false);
     setCurrentStep(3);
@@ -590,7 +595,9 @@ export function PixTransferFlow() {
             </h2>
             <p className="mt-2 text-sm leading-6">
               {isHighRisk
-                ? "Pela regra local da demonstração, valores a partir de R$ 1.000,00 aguardam sua confirmação final. Nenhuma movimentação foi feita."
+                ? pauseHighRiskTransfer
+                  ? "Pela regra local da demonstração, valores a partir de R$ 1.000,00 aguardam sua confirmação final. Nenhuma movimentação foi feita."
+                  : "Pix com Pausa está desativado. Após sua confirmação, a transferência será concluída diretamente nesta demonstração, sem movimentar saldo real."
                 : "Pela regra local da demonstração, este valor está no cenário de baixo risco. Você ainda revisará e confirmará a solicitação na próxima etapa."}
             </p>
             <p className="mt-3 text-xs leading-5 opacity-80">
@@ -627,15 +634,25 @@ export function PixTransferFlow() {
                   }}
                   className="min-h-11 w-full sm:w-auto"
                 >
-                  Cancelar solicitação
+                  {pauseHighRiskTransfer
+                    ? "Cancelar solicitação"
+                    : "Cancelar transferência"}
                 </Button>
               ) : null}
               <Button
                 type="button"
-                onClick={createPendingTransfer}
+                onClick={() =>
+                  createTransfer(
+                    isHighRisk && !pixPauseEnabled
+                      ? "CONCLUIDA"
+                      : "AGUARDANDO_CONFIRMACAO",
+                  )
+                }
                 className="min-h-11 w-full sm:w-auto"
               >
-                Continuar para confirmação
+                {isHighRisk && !pixPauseEnabled
+                  ? "Confirmar transferência"
+                  : "Continuar para confirmação"}
                 <ArrowRight aria-hidden="true" />
               </Button>
             </div>

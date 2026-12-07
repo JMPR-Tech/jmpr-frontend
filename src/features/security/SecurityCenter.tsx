@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { ProtectionSchedule } from "@/features/security/ProtectionSchedule";
-import { ProtectionSettings } from "@/features/security/ProtectionSettings";
 import { PendingVerifications } from "@/features/security/PendingVerifications";
 import { PixConfirmationDialog } from "@/features/security/PixConfirmationDialog";
+import { ProtectionStatusSummary } from "@/features/security/ProtectionStatusSummary";
 import { SecurityAlertDetailsModal } from "@/features/security/SecurityAlertDetailsModal";
 import { SecurityAlerts } from "@/features/security/SecurityAlerts";
 import { SecurityGuidance } from "@/features/security/SecurityGuidance";
@@ -142,8 +141,7 @@ export function SecurityCenter({
         </p>
       </section>
 
-      <ProtectionSettings />
-      <ProtectionSchedule />
+      <ProtectionStatusSummary />
       <PendingVerifications
         transfers={pendingTransfers}
         onCancel={(transfer) => resolveTransfer(transfer, "CANCELADA")}

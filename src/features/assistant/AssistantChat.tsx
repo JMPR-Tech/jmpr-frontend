@@ -7,6 +7,7 @@ import { AssistantHeader } from "@/features/assistant/AssistantHeader";
 import { ChatInput } from "@/features/assistant/ChatInput";
 import { ChatMessage, type Message } from "@/features/assistant/ChatMessage";
 import { SuggestedQuestions } from "@/features/assistant/SuggestedQuestions";
+import { usePreferences } from "@/components/preferences/PreferencesProvider";
 
 const initialMessage: Message = {
   id: "assistant-welcome",
@@ -19,6 +20,7 @@ type AssistantChatProps = {
 };
 
 export function AssistantChat({ transactions }: AssistantChatProps) {
+  const { hideBalances } = usePreferences();
   const [messages, setMessages] = useState<Message[]>([initialMessage]);
   const [pendingResponse, setPendingResponse] = useState<string | null>(null);
   const conversationRef = useRef<HTMLDivElement>(null);
@@ -86,7 +88,11 @@ export function AssistantChat({ transactions }: AssistantChatProps) {
       >
         <ol className="min-w-0 space-y-5">
           {messages.map((message) => (
-            <ChatMessage key={message.id} message={message} />
+            <ChatMessage
+              key={message.id}
+              message={message}
+              hideBalances={hideBalances}
+            />
           ))}
           {pendingResponse !== null ? <ChatMessage isProcessing /> : null}
         </ol>
