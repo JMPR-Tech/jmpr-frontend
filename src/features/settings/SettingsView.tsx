@@ -1,11 +1,8 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { LogOut, Settings } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Settings } from "lucide-react";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
 import { SecurityToggle } from "@/features/security/SecurityToggle";
-import { SecurityDialog } from "@/features/security/SecurityDialog";
 import { ProtectionSchedule } from "@/features/security/ProtectionSchedule";
 import { ProtectionSettings } from "@/features/security/ProtectionSettings";
 import { accountMockData, type PixKeyType } from "@/mocks/accountMockData";
@@ -34,19 +31,6 @@ const contactFields = [
 
 export function SettingsView() {
   const { hideBalances, setHideBalances } = usePreferences();
-  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
-  const [logoutNotice, setLogoutNotice] = useState("");
-
-  const closeLogoutDialog = useCallback(() => {
-    setLogoutDialogOpen(false);
-  }, []);
-
-  const confirmLogout = useCallback(() => {
-    setLogoutDialogOpen(false);
-    setLogoutNotice(
-      "Esta demonstração não possui autenticação; nenhuma sessão foi encerrada.",
-    );
-  }, []);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 sm:space-y-8">
@@ -161,71 +145,6 @@ export function SettingsView() {
         </section>
       </section>
 
-      <section aria-label="Sair da conta" className="pt-1">
-        <Button
-          type="button"
-          variant="destructive"
-          onClick={() => {
-            setLogoutNotice("");
-            setLogoutDialogOpen(true);
-          }}
-          className="min-h-12 w-full justify-center rounded-xl sm:justify-start"
-        >
-          <LogOut aria-hidden="true" />
-          Sair da conta
-        </Button>
-        {logoutNotice ? (
-          <p role="status" className="mt-3 text-sm text-muted-foreground">
-            {logoutNotice}
-          </p>
-        ) : null}
-      </section>
-
-      {logoutDialogOpen ? (
-        <SecurityDialog
-          titleId="logout-confirmation-title"
-          closeLabel="Fechar confirmação de saída"
-          onClose={closeLogoutDialog}
-        >
-          <div className="flex items-start gap-3 pr-10">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
-              <LogOut aria-hidden="true" className="size-5" />
-            </span>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">
-                Sair da conta
-              </p>
-              <h2
-                id="logout-confirmation-title"
-                className="mt-1 text-lg font-semibold tracking-tight"
-              >
-                Deseja realmente sair?
-              </h2>
-            </div>
-          </div>
-          <p className="mt-4 text-sm leading-6 text-muted-foreground">
-            Esta ação é apenas demonstrativa. Nenhuma sessão será encerrada.
-          </p>
-          <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={closeLogoutDialog}
-              className="min-h-11 w-full sm:w-auto"
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={confirmLogout}
-              className="min-h-11 w-full sm:w-auto"
-            >
-              Confirmar
-            </Button>
-          </div>
-        </SecurityDialog>
-      ) : null}
     </div>
   );
 }
