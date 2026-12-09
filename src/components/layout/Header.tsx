@@ -81,8 +81,8 @@ function HeaderContent({ pathname }: { pathname: string }) {
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/95 print:hidden lg:z-30">
-      <div className="mx-auto hidden min-h-[76px] max-w-[1600px] items-center justify-between gap-6 px-8 lg:flex">
+    <header className="sticky top-0 z-50 border-b border-border bg-background/95 print:hidden md:z-30">
+      <div className="mx-auto hidden min-h-[76px] max-w-[1600px] items-center justify-between gap-6 px-8 md:flex">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Área do cliente
@@ -110,7 +110,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
         </div>
       </div>
 
-      <div className="relative grid min-h-16 grid-cols-[44px_minmax(0,1fr)_44px] items-center px-3 lg:hidden">
+      <div className="relative grid min-h-16 grid-cols-[44px_minmax(0,1fr)_44px] items-center px-3 md:hidden">
         <button
           ref={menuButtonRef}
           type="button"
@@ -144,7 +144,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
           aria-modal={menuOpen ? "true" : undefined}
           aria-label="Menu de navegação"
           hidden={!menuOpen}
-          className="fixed left-0 top-16 z-50 flex w-[min(84vw,20rem)] flex-col overflow-y-auto border-r border-border bg-background px-5 pb-6 pt-5 shadow-2xl lg:hidden"
+          className="fixed left-0 top-16 z-50 flex w-[min(84vw,20rem)] flex-col overflow-y-auto border-r border-border bg-background px-5 pb-6 pt-5 shadow-2xl md:hidden"
           style={{
             bottom: "calc(5rem + env(safe-area-inset-bottom))",
           }}
@@ -169,7 +169,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
           <nav aria-label="Menu principal" className="space-y-1">
             {allNavigation.map(({ href, label, icon: Icon }) => {
               const active = isNavigationItemActive(pathname, href);
-              const className = `flex min-h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium ${
+              const className = `flex min-h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
                 active
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-surface hover:text-foreground"
@@ -185,8 +185,10 @@ function HeaderContent({ pathname }: { pathname: string }) {
                 <Link
                   key={label}
                   href={href}
+                  aria-label={label}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMenuOpen(false)}
+                  title={label}
                   className={className}
                 >
                   {content}
@@ -194,7 +196,9 @@ function HeaderContent({ pathname }: { pathname: string }) {
               ) : (
                 <span
                   key={label}
+                  aria-label={label}
                   aria-disabled="true"
+                  title={label}
                   className={`${className} cursor-not-allowed opacity-60`}
                 >
                   {content}
@@ -208,7 +212,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
             type="button"
             aria-label="Fechar menu"
             onClick={() => setMenuOpen(false)}
-            className="fixed inset-x-0 top-16 z-40 bg-foreground/35 backdrop-blur-[1px] lg:hidden"
+            className="fixed inset-x-0 top-16 z-40 bg-foreground/35 backdrop-blur-[1px] md:hidden"
             style={{
               bottom: "calc(5rem + env(safe-area-inset-bottom))",
             }}

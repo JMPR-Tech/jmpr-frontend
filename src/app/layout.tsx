@@ -10,7 +10,20 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className="h-full antialiased">
+    <html
+      lang="pt-BR"
+      className="h-full antialiased group/sidebar"
+      data-sidebar-mode="expanded"
+      suppressHydrationWarning
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              '(function(){try{document.documentElement.dataset.sidebarMode=localStorage.getItem("jumper-guard-sidebar-mode")==="compact"?"compact":"expanded"}catch(_){}})()',
+          }}
+        />
+      </head>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

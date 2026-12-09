@@ -7,7 +7,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-svh bg-background">
       <Sidebar />
-      <div className="min-h-svh lg:pl-64">
+      <div className="min-h-svh transition-[padding] duration-200 motion-reduce:transition-none md:pl-64 md:group-data-[sidebar-mode=compact]/sidebar:pl-16">
         <Header />
         <main
           id="main-content"
