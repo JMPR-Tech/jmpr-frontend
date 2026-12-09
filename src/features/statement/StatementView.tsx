@@ -13,6 +13,10 @@ import {
   getTransactionLabel,
 } from "@/features/statement/statementFormatting";
 import { TransactionDetailsModal } from "@/features/statement/TransactionDetailsModal";
+import {
+  getStatementExportDate,
+  StatementExport,
+} from "@/features/statement/StatementExport";
 
 type StatementViewProps = {
   transactions: Movimentacao[];
@@ -56,6 +60,11 @@ function sumByNature(
       transaction.natureza === nature ? total + transaction.valor : total,
     0,
   );
+}
+
+function formatDateOnly(value: string) {
+  const [year, month, day] = value.split("-");
+  return `${day}/${month}/${year}`;
 }
 
 export function StatementView({ transactions }: StatementViewProps) {
@@ -104,6 +113,13 @@ export function StatementView({ transactions }: StatementViewProps) {
     startDate,
     transactions,
   ]);
+  const periodLabel =
+    periodFilter === "CUSTOM"
+      ? `${startDate ? formatDateOnly(startDate) : "Início não definido"} – ${
+          endDate ? formatDateOnly(endDate) : "até hoje"
+        }`
+      : `Últimos ${periodFilter} dias`;
+
 
   const closeModal = useCallback(() => {
     setSelectedTransaction(null);
@@ -111,9 +127,16 @@ export function StatementView({ transactions }: StatementViewProps) {
 
   return (
     <>
+      <StatementExport
+        transactions={filteredTransactions}
+        periodLabel={periodLabel}
+        natureFilter={natureFilter}
+        filenameDate={getStatementExportDate(periodFilter, endDate)}
+        disabled={invalidDateRange}
+      />
       <section
         aria-label="Resumo financeiro"
-        className="grid gap-3 sm:grid-cols-2 sm:gap-4"
+        className="grid gap-3 sm:grid-cols-2 sm:gap-4 print:hidden"
       >
         <article className="rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-center gap-3">
@@ -146,7 +169,7 @@ export function StatementView({ transactions }: StatementViewProps) {
 
       <section
         aria-labelledby="transactions-title"
-        className="overflow-hidden rounded-3xl border border-border bg-white shadow-sm"
+        className="overflow-hidden rounded-3xl border border-border bg-white shadow-sm print:hidden"
       >
         <div className="border-b border-border p-5 sm:p-7">
           <h2

@@ -6,7 +6,7 @@ import { createStatementMockData } from "@/mocks/statementMockData";
 export default function ExtratoPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 sm:space-y-8">
-      <section aria-labelledby="statement-title">
+      <section aria-labelledby="statement-title" className="print:hidden">
         <p className="text-sm font-medium text-muted-foreground">
           Sua área do cliente
         </p>

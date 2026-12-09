@@ -81,7 +81,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/95 lg:z-30">
+    <header className="sticky top-0 z-50 border-b border-border bg-background/95 print:hidden lg:z-30">
       <div className="mx-auto hidden min-h-[76px] max-w-[1600px] items-center justify-between gap-6 px-8 lg:flex">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
