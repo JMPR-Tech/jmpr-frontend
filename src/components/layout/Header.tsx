@@ -37,11 +37,6 @@ function HeaderContent({ pathname }: { pathname: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const currentPage =
-    allNavigation.find((item) =>
-      isNavigationItemActive(pathname, item.href),
-    )?.label ?? "Início";
-
   useEffect(() => {
     if (!menuOpen) {
       return;
@@ -81,20 +76,10 @@ function HeaderContent({ pathname }: { pathname: string }) {
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/95 print:hidden md:z-30">
-      <div className="mx-auto hidden min-h-[76px] max-w-[1600px] items-center justify-between gap-6 px-8 md:flex">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
-            Área do cliente
-          </p>
-          <p className="mt-1 text-xl font-semibold tracking-tight">
-            {currentPage}
-          </p>
-        </div>
-
+    <header className="sticky top-0 z-50 bg-white print:hidden md:z-30">
+      <div className="mx-auto hidden min-h-16 max-w-[1600px] items-center justify-end gap-6 px-8 md:flex">
         <div className="flex min-w-0 items-center gap-4">
           <NotificationsButton />
-          <div className="h-9 w-px bg-border" />
           <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-complementary/35 text-sm font-semibold text-primary">
             {dashboardMockData.customer.initials}
           </div>

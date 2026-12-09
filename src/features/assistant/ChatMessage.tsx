@@ -26,10 +26,10 @@ export function ChatMessage({
         className="flex min-w-0 items-end gap-2.5"
         aria-label="Preparando resposta demonstrativa"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <span className="flex size-8 shrink-0 items-center justify-center text-primary">
           <Bot aria-hidden="true" className="size-4" />
         </span>
-        <div className="rounded-2xl rounded-bl-md bg-surface/70 px-4 py-3 text-sm text-muted-foreground">
+        <div className="rounded-2xl rounded-bl-md bg-[#D9EAE6]/45 px-4 py-3 text-sm text-muted-foreground">
           Preparando resposta demonstrativa...
         </div>
       </li>
@@ -52,7 +52,7 @@ export function ChatMessage({
       }`}
     >
       {!isUser ? (
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <span className="flex size-8 shrink-0 items-center justify-center text-primary">
           <Bot aria-hidden="true" className="size-4" />
         </span>
       ) : null}
@@ -60,7 +60,7 @@ export function ChatMessage({
         className={`break-words rounded-2xl px-4 py-3 ${
           isUser
             ? "max-w-[88%] rounded-br-md bg-primary text-primary-foreground"
-            : "max-w-[calc(100%-2.625rem)] rounded-bl-md bg-surface/70 text-foreground"
+            : "max-w-[calc(100%-2.625rem)] rounded-bl-md bg-[#D9EAE6]/45 text-foreground"
         }`}
       >
         {!isUser ? (

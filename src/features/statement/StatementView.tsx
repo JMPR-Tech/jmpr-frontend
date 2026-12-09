@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import type {
   Movimentacao,
   NaturezaMovimentacao,
@@ -12,11 +12,12 @@ import {
   getNatureLabel,
   getTransactionLabel,
 } from "@/features/statement/statementFormatting";
-import { TransactionDetailsModal } from "@/features/statement/TransactionDetailsModal";
 import {
   getStatementExportDate,
   StatementExport,
 } from "@/features/statement/StatementExport";
+import { TransactionDetailsModal } from "@/features/statement/TransactionDetailsModal";
+import { EmptyState } from "@/components/ui/states";
 
 type StatementViewProps = {
   transactions: Movimentacao[];
@@ -113,13 +114,13 @@ export function StatementView({ transactions }: StatementViewProps) {
     startDate,
     transactions,
   ]);
+
   const periodLabel =
     periodFilter === "CUSTOM"
       ? `${startDate ? formatDateOnly(startDate) : "Início não definido"} – ${
           endDate ? formatDateOnly(endDate) : "até hoje"
         }`
       : `Últimos ${periodFilter} dias`;
-
 
   const closeModal = useCallback(() => {
     setSelectedTransaction(null);
@@ -134,34 +135,23 @@ export function StatementView({ transactions }: StatementViewProps) {
         filenameDate={getStatementExportDate(periodFilter, endDate)}
         disabled={invalidDateRange}
       />
+
       <section
         aria-label="Resumo financeiro"
-        className="grid gap-3 sm:grid-cols-2 sm:gap-4 print:hidden"
+        className="grid gap-3 sm:grid-cols-2 print:hidden"
       >
-        <article className="rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700">
-              <TrendingUp aria-hidden="true" className="size-5" />
-            </span>
-            <p className="text-sm font-medium text-muted-foreground">
-              Entradas
-            </p>
-          </div>
-          <p className="mt-4 text-2xl font-semibold tracking-tight text-emerald-700 sm:text-3xl">
+        <article className="rounded-xl bg-white p-4">
+          <p className="text-sm text-muted-foreground">Entradas</p>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-primary">
             <MoneyAmount
               value={sumByNature(filteredTransactions, "ENTRADA")}
             />
           </p>
         </article>
 
-        <article className="rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-surface text-foreground">
-              <TrendingDown aria-hidden="true" className="size-5" />
-            </span>
-            <p className="text-sm font-medium text-muted-foreground">Saídas</p>
-          </div>
-          <p className="mt-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <article className="rounded-xl bg-white p-4">
+          <p className="text-sm text-muted-foreground">Saídas</p>
+          <p className="mt-2 text-2xl font-semibold tracking-tight">
             <MoneyAmount value={sumByNature(filteredTransactions, "SAIDA")} />
           </p>
         </article>
@@ -169,12 +159,12 @@ export function StatementView({ transactions }: StatementViewProps) {
 
       <section
         aria-labelledby="transactions-title"
-        className="overflow-hidden rounded-3xl border border-border bg-white shadow-sm print:hidden"
+        className="overflow-hidden rounded-2xl bg-white print:hidden"
       >
-        <div className="border-b border-border p-5 sm:p-7">
+        <div className="p-5 sm:p-6">
           <h2
             id="transactions-title"
-            className="text-lg font-semibold tracking-tight"
+            className="text-lg font-semibold"
           >
             Movimentações
           </h2>
@@ -196,7 +186,7 @@ export function StatementView({ transactions }: StatementViewProps) {
                 onChange={(event) =>
                   setNatureFilter(event.target.value as NatureFilter)
                 }
-                className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="TODAS">Todas</option>
                 <option value="ENTRADA">Entradas</option>
@@ -217,7 +207,7 @@ export function StatementView({ transactions }: StatementViewProps) {
                 onChange={(event) =>
                   setPeriodFilter(event.target.value as PeriodFilter)
                 }
-                className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="7">Últimos 7 dias</option>
                 <option value="30">Últimos 30 dias</option>
@@ -242,7 +232,9 @@ export function StatementView({ transactions }: StatementViewProps) {
                   value={startDate}
                   max={endDate || undefined}
                   onChange={(event) => setStartDate(event.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-invalid={invalidDateRange}
+                  aria-describedby={invalidDateRange ? "statement-date-range-error" : undefined}
+                  className="min-h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </div>
               <div>
@@ -258,11 +250,13 @@ export function StatementView({ transactions }: StatementViewProps) {
                   value={endDate}
                   min={startDate || undefined}
                   onChange={(event) => setEndDate(event.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-invalid={invalidDateRange}
+                  aria-describedby={invalidDateRange ? "statement-date-range-error" : undefined}
+                  className="min-h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </div>
               {invalidDateRange ? (
-                <p className="text-sm text-destructive sm:col-span-2">
+                <p id="statement-date-range-error" role="alert" className="text-sm text-destructive sm:col-span-2">
                   A data inicial deve ser anterior ou igual à data final.
                 </p>
               ) : null}
@@ -281,7 +275,7 @@ export function StatementView({ transactions }: StatementViewProps) {
         </div>
 
         {filteredTransactions.length > 0 ? (
-          <ul className="divide-y divide-border px-4 sm:px-7">
+          <ul className="divide-y divide-black/10 px-4 sm:px-6">
             {filteredTransactions.map((transaction) => {
               const isIncoming = transaction.natureza === "ENTRADA";
               const Icon = isIncoming ? ArrowDownLeft : ArrowUpRight;
@@ -292,14 +286,14 @@ export function StatementView({ transactions }: StatementViewProps) {
                     type="button"
                     aria-haspopup="dialog"
                     onClick={() => setSelectedTransaction(transaction)}
-                    className="flex min-h-[84px] w-full items-center justify-between gap-3 py-4 text-left transition-colors hover:bg-surface/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:gap-5"
+                    className="flex min-h-[76px] w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:bg-[#D9EAE6]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:gap-5"
                   >
                     <span className="flex min-w-0 items-center gap-3 sm:gap-4">
                       <span
                         className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
                           isIncoming
-                            ? "bg-emerald-500/10 text-emerald-700"
-                            : "bg-surface text-muted-foreground"
+                            ? "text-primary"
+                            : "text-muted-foreground"
                         }`}
                       >
                         <Icon aria-hidden="true" className="size-5" />
@@ -328,9 +322,12 @@ export function StatementView({ transactions }: StatementViewProps) {
             })}
           </ul>
         ) : (
-          <p className="px-5 py-10 text-center text-sm text-muted-foreground">
-            Nenhuma movimentação encontrada para os filtros selecionados.
-          </p>
+          <div className="p-5 sm:p-6">
+            <EmptyState
+              title="Nenhuma movimentação encontrada"
+              description="Ajuste os filtros para consultar outras movimentações."
+            />
+          </div>
         )}
       </section>
 

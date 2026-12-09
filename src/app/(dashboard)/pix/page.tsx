@@ -6,18 +6,15 @@ import { createPixRecentTransfers } from "@/mocks/pixMockData";
 
 export default function PixPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 sm:space-y-8">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <section aria-labelledby="pix-title">
-        <p className="text-sm font-medium text-muted-foreground">
-          Sua área do cliente
-        </p>
         <h1
           id="pix-title"
-          className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+          className="text-2xl font-semibold tracking-tight"
         >
           Transferência Pix
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+        <p className="mt-2 text-sm text-muted-foreground">
           Faça uma transferência demonstrativa entre contas Jumper Guard.
         </p>
       </section>

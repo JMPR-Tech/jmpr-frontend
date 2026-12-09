@@ -38,10 +38,10 @@ export function SecurityGuidance() {
           return (
             <li
               key={id}
-              className="flex items-start gap-3 rounded-2xl border border-primary/10 bg-primary/5 p-4"
+              className="flex items-start gap-3 rounded-xl bg-white p-4"
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/80 text-primary">
-                <Icon aria-hidden="true" className="size-4.5" />
+              <span className="shrink-0 pt-0.5 text-primary">
+                <Icon aria-hidden="true" className="size-5" />
               </span>
               <div>
                 <h3 className="text-sm font-semibold">{title}</h3>

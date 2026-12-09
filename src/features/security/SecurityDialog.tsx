@@ -70,21 +70,21 @@ export function SecurityDialog({
         type="button"
         aria-label={closeLabel}
         onClick={onClose}
-        className="absolute inset-0 bg-[#183c3b]/45 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm"
       />
       <section
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-10 max-h-[min(90vh,42rem)] w-full max-w-lg overflow-y-auto rounded-3xl border border-border bg-white p-5 shadow-2xl sm:p-7"
+        className="relative z-10 max-h-[min(90vh,42rem)] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl sm:p-7"
       >
         <button
           ref={closeButtonRef}
           type="button"
           aria-label={closeLabel}
           onClick={onClose}
-          className="absolute right-4 top-4 inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute right-4 top-4 inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-[#D9EAE6]/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X aria-hidden="true" className="size-5" />
         </button>

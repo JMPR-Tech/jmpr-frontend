@@ -14,7 +14,11 @@ function NavigationLinks() {
   const pathname = usePathname();
 
   return (
-    <nav id="sidebar-navigation" aria-label="Navegação principal" className="flex-1 space-y-1">
+    <nav
+      id="sidebar-navigation"
+      aria-label="Navegação principal"
+      className="flex-1 space-y-1"
+    >
       {allNavigation.map(({ href, label, icon: Icon }) => {
         const active = isNavigationItemActive(pathname, href);
         const className = `group flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[sidebar-mode=compact]/sidebar:justify-center group-data-[sidebar-mode=compact]/sidebar:px-0 ${
@@ -62,7 +66,7 @@ export function Sidebar() {
   const { isExpanded, toggle } = useSidebarPreference();
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-background px-5 py-7 transition-[width] duration-200 motion-reduce:transition-none print:hidden md:flex md:group-data-[sidebar-mode=compact]/sidebar:w-16 md:group-data-[sidebar-mode=compact]/sidebar:px-2">
+    <aside className="group/sidebar fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-white px-5 py-6 transition-[width] duration-200 motion-reduce:transition-none print:hidden md:flex md:group-data-[sidebar-mode=compact]/sidebar:w-16 md:group-data-[sidebar-mode=compact]/sidebar:px-2">
       <div className="mb-10 flex items-center justify-between group-data-[sidebar-mode=compact]/sidebar:mb-8 group-data-[sidebar-mode=compact]/sidebar:flex-col group-data-[sidebar-mode=compact]/sidebar:justify-start group-data-[sidebar-mode=compact]/sidebar:gap-4">
         <Link
           href="/dashboard"

@@ -20,8 +20,8 @@ type TransactionDetailsModalProps = {
 
 function getNatureStyles(nature: NaturezaMovimentacao) {
   return nature === "ENTRADA"
-    ? "bg-emerald-500/10 text-emerald-700"
-    : "bg-surface text-foreground";
+    ? "text-primary"
+    : "text-muted-foreground";
 }
 
 export function TransactionDetailsModal({
@@ -97,7 +97,7 @@ export function TransactionDetailsModal({
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <span
-              className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${getNatureStyles(transaction.natureza)}`}
+              className={`flex size-8 shrink-0 items-center justify-center ${getNatureStyles(transaction.natureza)}`}
             >
               <Icon aria-hidden="true" className="size-6" />
             </span>
@@ -124,12 +124,12 @@ export function TransactionDetailsModal({
           </button>
         </div>
 
-        <div className="mt-6 rounded-2xl bg-surface/60 p-4 sm:p-5">
+        <div className="mt-6 rounded-xl bg-[#D9EAE6]/45 p-4">
           <p className="text-xs font-medium text-muted-foreground">Valor</p>
           <p
             className={`mt-1 text-2xl font-semibold tracking-tight ${
               transaction.natureza === "ENTRADA"
-                ? "text-emerald-700"
+                ? "text-primary"
                 : "text-foreground"
             }`}
           >

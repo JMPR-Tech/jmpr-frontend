@@ -28,7 +28,7 @@ export function PixConfirmationDialog({
       onClose={onClose}
     >
       <div className="flex items-start gap-3 pr-10">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#e8de88]/40 text-[#716715]">
+        <span className="flex size-8 shrink-0 items-center justify-center text-primary">
           <CircleHelp aria-hidden="true" className="size-5" />
         </span>
         <div className="min-w-0">
@@ -49,7 +49,7 @@ export function PixConfirmationDialog({
         demonstração após a confirmação abaixo.
       </p>
 
-      <dl className="mt-5 grid gap-4 rounded-2xl bg-surface/60 p-4 sm:grid-cols-2">
+      <dl className="mt-5 grid gap-4 rounded-xl bg-[#D9EAE6]/45 p-4 sm:grid-cols-2">
         <div>
           <dt className="text-xs font-medium text-muted-foreground">
             Destinatário
@@ -85,7 +85,7 @@ export function PixConfirmationDialog({
         </div>
       </dl>
 
-      <p className="mt-4 rounded-2xl border border-primary/15 bg-primary/5 p-3.5 text-xs leading-5 text-muted-foreground">
+      <p className="mt-4 rounded-xl bg-[#D9EAE6]/45 p-3.5 text-xs leading-5 text-muted-foreground">
         Nenhum saldo real será movimentado e o horário de proteção não altera
         esta decisão demonstrativa.
       </p>

@@ -57,16 +57,16 @@ export function ProtectionSchedule() {
   return (
     <section
       aria-labelledby="protection-schedule-title"
-      className="rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-7"
+      className="rounded-2xl bg-white p-5 sm:p-6"
     >
       <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <span className="flex size-8 shrink-0 items-center justify-center text-primary">
           <Clock3 aria-hidden="true" className="size-5" />
         </span>
         <div>
           <h2
             id="protection-schedule-title"
-            className="text-lg font-semibold tracking-tight"
+            className="text-lg font-semibold"
           >
             Horário de Proteção
           </h2>
@@ -105,7 +105,7 @@ export function ProtectionSchedule() {
               onChange={(event) =>
                 updateSchedule({ startTime: event.target.value })
               }
-              className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-surface/60 disabled:text-muted-foreground"
+              className="min-h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-[#D9EAE6]/50 disabled:text-muted-foreground"
             />
           </div>
 
@@ -123,7 +123,7 @@ export function ProtectionSchedule() {
               onChange={(event) =>
                 updateSchedule({ endTime: event.target.value })
               }
-              className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-surface/60 disabled:text-muted-foreground"
+              className="min-h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-[#D9EAE6]/50 disabled:text-muted-foreground"
             />
           </div>
         </fieldset>
@@ -151,10 +151,10 @@ export function ProtectionSchedule() {
                   aria-label={label}
                   aria-pressed={isSelected}
                   onClick={() => toggleDay(value)}
-                  className={`min-h-10 rounded-xl border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${
+                  className={`min-h-10 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${
                     isSelected
                       ? "border-primary bg-primary/10 text-primary"
-                      : "border-border bg-white text-muted-foreground hover:border-primary/40"
+                      : "border-black/15 bg-white text-muted-foreground hover:border-primary/40"
                   }`}
                 >
                   <span className="sm:hidden">{shortLabel}</span>
@@ -170,7 +170,7 @@ export function ProtectionSchedule() {
           ) : null}
         </fieldset>
 
-        <p className="mt-4 rounded-2xl bg-surface/60 p-3.5 text-xs leading-5 text-muted-foreground">
+        <p className="mt-4 rounded-lg bg-[#D9EAE6]/45 p-3.5 text-xs text-muted-foreground">
           Este horário serve apenas para avisos adicionais: nunca bloqueia um
           Pix de baixo risco. Com Pix com Pausa ativo, transferências de alto
           risco aguardam verificação independentemente dos dias e horários.

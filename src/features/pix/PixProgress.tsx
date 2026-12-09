@@ -18,7 +18,7 @@ export function PixProgress({ currentStep }: { currentStep: number }) {
                 <span
                   aria-hidden="true"
                   className={`absolute right-1/2 top-4 h-0.5 w-full ${
-                    isComplete ? "bg-primary" : "bg-border"
+                    isComplete ? "bg-primary" : "bg-black/10"
                   }`}
                 />
               ) : null}
@@ -28,7 +28,7 @@ export function PixProgress({ currentStep }: { currentStep: number }) {
                     ? "border-primary bg-primary text-white"
                     : isComplete
                       ? "border-primary bg-primary/10 text-primary"
-                      : "border-border bg-white text-muted-foreground"
+                      : "border-black/15 bg-white text-muted-foreground"
                 }`}
               >
                 {index + 1}

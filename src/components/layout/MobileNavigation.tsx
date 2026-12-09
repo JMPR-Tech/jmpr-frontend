@@ -20,14 +20,14 @@ export function MobileNavigation() {
   return (
     <nav
       aria-label="Navegação mobile"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-2 pt-2 shadow-[0_-8px_24px_rgba(24,60,59,0.06)] backdrop-blur print:hidden md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white px-2 pt-2 print:hidden md:hidden"
       style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
       <div
         id="mobile-more-navigation"
         role="region"
         aria-label="Mais opções de navegação"
-        className={`absolute bottom-[calc(100%+0.75rem)] right-3 w-56 rounded-2xl border border-border bg-background p-2 shadow-xl ${
+        className={`absolute bottom-[calc(100%+0.75rem)] right-3 w-56 rounded-xl bg-white p-2 shadow-lg ${
           moreOpen ? "" : "hidden"
         }`}
       >

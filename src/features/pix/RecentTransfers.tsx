@@ -36,7 +36,7 @@ export function RecentTransfers({
         </Link>
       </div>
 
-      <ul className="mt-3 divide-y divide-border rounded-2xl border border-border bg-white px-4 shadow-sm sm:px-6">
+      <ul className="mt-3 divide-y divide-black/10 rounded-2xl bg-white px-4 sm:px-6">
         {transfers.map((transfer) => {
           const incoming = transfer.direcao === "RECEBIDO";
 
@@ -49,8 +49,8 @@ export function RecentTransfers({
                 <span
                   className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
                     incoming
-                      ? "bg-emerald-500/10 text-emerald-700"
-                      : "bg-surface text-muted-foreground"
+                      ? "text-primary"
+                        : "text-muted-foreground"
                   }`}
                 >
                   {incoming ? (

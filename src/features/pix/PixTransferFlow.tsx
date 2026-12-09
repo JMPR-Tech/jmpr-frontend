@@ -13,7 +13,6 @@ import {
   Info,
   ShieldCheck,
   UserRound,
-  WalletCards,
   XCircle,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -50,11 +49,10 @@ function formatDateTime(value: string) {
 }
 
 function parseAmount(value: string) {
-  if (!value) {
-    return 0;
-  }
-
-  return Number(value.replaceAll(".", "").replace(",", "."));
+  const normalized = value.replaceAll(".", "").replace(",", ".");
+  if (!normalized || !/^\d+(?:\.\d{1,2})?$/.test(normalized)) return null;
+  const [whole, fraction = ""] = normalized.split(".");
+  return Number(whole) * 100 + Number(fraction.padEnd(2, "0").slice(0, 2));
 }
 
 function formatAmountInput(value: string) {
@@ -132,7 +130,7 @@ function StatusDetails({
   recipient: PixRecipient;
 }) {
   return (
-    <dl className="mt-5 grid gap-4 rounded-2xl bg-surface/60 p-4 sm:grid-cols-2">
+    <dl className="mt-5 grid gap-4 rounded-xl bg-[#D9EAE6]/45 p-4 sm:grid-cols-2">
       <div>
         <dt className="text-xs font-medium text-muted-foreground">Valor</dt>
         <dd className="mt-1 text-lg font-semibold">
@@ -184,11 +182,26 @@ export function PixTransferFlow() {
     pixMockData.contatos.find(
       (contact) => contact.id === selectedRecipientId,
     ) ?? null;
-  const amount = parseAmount(amountValue);
+  const amountCents = parseAmount(amountValue);
+  const amount = amountCents === null ? 0 : amountCents / 100;
   const isHighRisk = amount >= pixMockData.risk.highRiskAmountThreshold;
   const pauseHighRiskTransfer = isHighRisk && pixPauseEnabled;
   const keyError = getKeyError(keyValue);
-  const canContinue = Boolean(recipient) && amount > 0 && !keyError;
+  const amountError =
+    amountValue && amountCents === null
+      ? "Use no máximo duas casas decimais."
+      : amountValue && amountCents !== null && amountCents <= 0
+        ? "O valor deve ser maior que zero."
+        : amountValue && amountCents !== null && amountCents > 5_000_000
+          ? "O valor excede o máximo permitido."
+          : "";
+  const canContinue =
+    Boolean(recipient) &&
+    amountCents !== null &&
+    amountCents > 0 &&
+    amountCents <= 5_000_000 &&
+    !keyError &&
+    !amountError;
 
   function updateKey(value: string) {
     setKeyValue(value);
@@ -254,8 +267,8 @@ export function PixTransferFlow() {
   function renderStatus(status: StatusPix | undefined) {
     if (cancelled) {
       return (
-        <div className="rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-8">
-          <div className="flex size-14 items-center justify-center rounded-2xl bg-surface text-muted-foreground">
+        <div className="rounded-2xl bg-white p-5 sm:p-7">
+          <div className="flex size-10 items-center justify-center text-muted-foreground">
             <XCircle aria-hidden="true" className="size-7" />
           </div>
           <h2 className="mt-5 text-xl font-semibold tracking-tight">
@@ -281,8 +294,8 @@ export function PixTransferFlow() {
 
     if (status === "AGUARDANDO_CONFIRMACAO") {
       return (
-        <div className="rounded-3xl border border-[#d9d08a] bg-white p-5 shadow-sm sm:p-8">
-          <div className="flex size-14 items-center justify-center rounded-2xl bg-[#e8de88]/35 text-[#695f13]">
+        <div className="rounded-2xl bg-white p-5 sm:p-7">
+          <div className="flex size-10 items-center justify-center text-amber-700">
             <CircleHelp aria-hidden="true" className="size-7" />
           </div>
           <h2 className="mt-5 text-xl font-semibold tracking-tight">
@@ -320,8 +333,8 @@ export function PixTransferFlow() {
     }
 
     return (
-      <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm sm:p-8">
-        <div className="flex size-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-700">
+      <div className="rounded-2xl bg-white p-5 sm:p-7">
+        <div className="flex size-10 items-center justify-center text-primary">
           <CheckCircle2 aria-hidden="true" className="size-7" />
         </div>
         <h2 className="mt-5 text-xl font-semibold tracking-tight">
@@ -357,16 +370,13 @@ export function PixTransferFlow() {
   return (
     <section
       aria-label="Fluxo de transferência Pix"
-      className="rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-8"
+      className="rounded-2xl bg-white p-5 sm:p-7"
     >
       <PixProgress currentStep={currentStep} />
 
       {currentStep === 0 ? (
         <form onSubmit={continueToSummary}>
-          <div className="flex items-start gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-4">
-            <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <ShieldCheck aria-hidden="true" className="size-5" />
-            </span>
+          <div className="rounded-xl bg-[#D9EAE6]/45 p-4">
             <div>
               <h2 className="text-sm font-semibold">Pix com análise de risco</h2>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
@@ -395,7 +405,7 @@ export function PixTransferFlow() {
               placeholder="CPF, e-mail ou telefone"
               aria-invalid={Boolean(keyError)}
               aria-describedby="pix-key-hint pix-key-feedback"
-              className="min-h-12 w-full rounded-xl border border-border bg-white px-4 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
+              className="min-h-12 w-full rounded-lg border border-black/15 bg-white px-4 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
             />
             <p id="pix-key-hint" className="mt-2 text-xs text-muted-foreground">
               Chave de demonstração: localiza apenas os contatos fictícios
@@ -403,6 +413,7 @@ export function PixTransferFlow() {
             </p>
             <p
               id="pix-key-feedback"
+              role={keyError ? "alert" : "status"}
               aria-live="polite"
               className={`mt-1 min-h-5 text-xs ${
                 keyError
@@ -432,10 +443,10 @@ export function PixTransferFlow() {
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => selectRecipient(contact)}
-                      className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         isSelected
                           ? "border-primary bg-primary/10 text-primary"
-                          : "border-border bg-white hover:border-primary/40 hover:bg-primary/5"
+                          : "border-black/15 bg-white hover:border-primary/40 hover:bg-[#D9EAE6]/40"
                       }`}
                     >
                       <UserRound aria-hidden="true" className="size-4" />
@@ -455,7 +466,7 @@ export function PixTransferFlow() {
               >
                 Valor
               </label>
-              <div className="flex min-h-12 w-full min-w-0 items-center rounded-xl border border-border bg-white focus-within:ring-2 focus-within:ring-ring">
+              <div className="flex min-h-12 w-full min-w-0 items-center rounded-lg border border-black/15 bg-white focus-within:ring-2 focus-within:ring-ring">
                 <span className="pl-4 text-sm font-semibold text-muted-foreground">
                   R$
                 </span>
@@ -469,13 +480,19 @@ export function PixTransferFlow() {
                     setAmountValue(formatAmountInput(event.target.value))
                   }
                   placeholder="0,00"
-                  aria-describedby="pix-amount-hint"
+                  aria-invalid={Boolean(amountError)}
+                  aria-describedby={amountError ? "pix-amount-error pix-amount-hint" : "pix-amount-hint"}
                   className="min-w-0 w-full flex-1 bg-transparent px-2 py-3 text-sm outline-none"
                 />
               </div>
               <p id="pix-amount-hint" className="mt-2 text-xs text-muted-foreground">
                 Informe um valor maior que zero.
               </p>
+              {amountError ? (
+                <p id="pix-amount-error" role="alert" className="mt-1 text-xs text-destructive">
+                  {amountError}
+                </p>
+              ) : null}
             </div>
 
             <div className="min-w-0">
@@ -492,16 +509,12 @@ export function PixTransferFlow() {
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Ex.: aluguel de dezembro"
-                className="min-h-12 w-full rounded-xl border border-border bg-white px-4 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-12 w-full rounded-lg border border-black/15 bg-white px-4 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
           </div>
 
-          <div className="mt-6 flex items-start gap-3 rounded-2xl bg-surface/60 p-4">
-            <WalletCards
-              aria-hidden="true"
-              className="mt-0.5 size-5 shrink-0 text-primary"
-            />
+          <div className="mt-6 rounded-xl bg-[#D9EAE6]/45 p-4">
             <p className="text-sm leading-5">
               <span className="font-medium">Conta de origem</span>
               <span className="mt-1 block text-xs text-muted-foreground">
@@ -527,7 +540,7 @@ export function PixTransferFlow() {
       {currentStep === 1 && recipient ? (
         <div>
           <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <span className="flex size-8 items-center justify-center text-primary">
               <Info aria-hidden="true" className="size-5" />
             </span>
             <div>
@@ -569,19 +582,13 @@ export function PixTransferFlow() {
       {currentStep === 2 ? (
         <div>
           <div
-            className={`rounded-2xl border p-5 ${
+            className={`rounded-xl border-l-4 bg-white p-4 ${
               isHighRisk
-                ? "border-amber-300 bg-amber-50 text-amber-950"
-                : "border-emerald-200 bg-emerald-50 text-emerald-950"
+                ? "border-amber-500 text-foreground"
+                : "border-primary text-foreground"
             }`}
           >
-            <span
-              className={`flex size-11 items-center justify-center rounded-xl ${
-                isHighRisk
-                  ? "bg-amber-100 text-amber-800"
-                  : "bg-emerald-100 text-emerald-800"
-              }`}
-            >
+            <span className={isHighRisk ? "text-amber-700" : "text-primary"}>
               {isHighRisk ? (
                 <AlertTriangle aria-hidden="true" className="size-5" />
               ) : (

@@ -74,7 +74,7 @@ export function AssistantChat({ transactions }: AssistantChatProps) {
   return (
     <section
       aria-label="Conversa com o assistente Jumper Guard"
-      className="flex h-[calc(100svh-14rem)] min-h-[360px] max-h-[760px] flex-col overflow-hidden rounded-3xl border border-border bg-white shadow-sm"
+      className="flex h-[calc(100svh-14rem)] min-h-[360px] max-h-[760px] flex-col overflow-hidden rounded-2xl bg-white"
     >
       <AssistantHeader />
 

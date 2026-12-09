@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Eye, EyeOff, ShieldCheck, WalletCards } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { MoneyAmount } from "@/components/preferences/MoneyAmount";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
 import { accountMockData } from "@/mocks/accountMockData";
@@ -12,35 +12,20 @@ export function AccountBalanceCard() {
 
   return (
     <section aria-labelledby="account-balance-title">
-      <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-[#236f70] to-[#183c3b] p-5 text-white shadow-lg shadow-primary/15 sm:p-8">
-        <ShieldCheck
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-7 -top-8 -z-10 size-48 rotate-12 text-white/[0.07] sm:-right-3 sm:-top-12 sm:size-64"
-          strokeWidth={1}
-        />
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-white/75">Conta digital</p>
-            <h2
-              id="account-balance-title"
-              className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl"
-            >
-              Minha conta
-            </h2>
-          </div>
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 sm:size-12">
-            <WalletCards aria-hidden="true" className="size-6" />
-          </span>
-        </div>
+      <div className="rounded-2xl bg-white p-5 sm:p-7">
+        <p className="text-xs font-medium text-muted-foreground">Conta digital</p>
+        <h2 id="account-balance-title" className="mt-1 text-lg font-semibold">
+          Minha conta
+        </h2>
 
-        <p className="mt-5 text-sm font-semibold tracking-[0.12em] text-white/85">
+        <p className="mt-4 text-sm font-semibold tracking-wide text-muted-foreground">
           {maskedAccountNumber}
         </p>
 
-        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/15 pt-5">
+        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-black/10 pt-4">
           <div>
             <div className="flex items-center gap-2">
-              <p className="text-xs font-medium text-white/70">
+              <p className="text-xs font-medium text-muted-foreground">
                 Saldo disponível
               </p>
               <button
@@ -48,7 +33,7 @@ export function AccountBalanceCard() {
                 aria-label={hideBalances ? "Exibir saldo" : "Ocultar saldo"}
                 aria-pressed={hideBalances}
                 onClick={() => setHideBalances((hidden) => !hidden)}
-                className="inline-flex size-8 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-[#D9EAE6] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {hideBalances ? (
                   <Eye aria-hidden="true" className="size-4" />
@@ -57,15 +42,15 @@ export function AccountBalanceCard() {
                 )}
               </button>
             </div>
-            <p className="text-lg font-semibold sm:text-2xl">
+            <p className="text-lg font-semibold">
               <MoneyAmount value={accountMockData.account.saldo} />
             </p>
           </div>
           <div>
-            <p className="text-xs font-medium text-white/70">
+            <p className="text-xs font-medium text-muted-foreground">
               Aguardando verificação
             </p>
-            <p className="mt-1 text-lg font-semibold sm:text-2xl">
+            <p className="mt-1 text-lg font-semibold">
               <MoneyAmount
                 value={accountMockData.demonstration.awaitingVerification}
               />
@@ -75,7 +60,7 @@ export function AccountBalanceCard() {
 
         <Link
           href="/extrato"
-          className="mt-5 inline-flex min-h-10 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-primary transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+          className="mt-5 inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Ver extrato
         </Link>

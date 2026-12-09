@@ -44,20 +44,17 @@ export function PendingVerifications({
             return (
               <li
                 key={transfer.id}
-                className="rounded-3xl border border-[#d9d08a] bg-white p-5 shadow-sm sm:p-6"
+                className="rounded-2xl bg-white p-5 sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#e8de88]/35 text-[#716715]">
+                    <span className="flex size-8 shrink-0 items-center justify-center text-primary">
                       <CirclePause aria-hidden="true" className="size-5" />
                     </span>
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold">
                         Pix com Pausa · aguardando verificação
                       </h3>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Solicitação demonstrativa
-                      </p>
                     </div>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
@@ -66,7 +63,7 @@ export function PendingVerifications({
                   </span>
                 </div>
 
-                <dl className="mt-5 grid gap-4 rounded-2xl bg-surface/60 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <dt className="text-xs font-medium text-muted-foreground">
                       Destinatário
@@ -125,7 +122,7 @@ export function PendingVerifications({
                   </div>
                 ) : null}
 
-                <p className="mt-4 rounded-2xl border border-primary/10 bg-primary/5 p-3.5 text-xs leading-5 text-muted-foreground">
+                <p className="mt-4 rounded-lg bg-[#D9EAE6]/45 p-3.5 text-xs text-muted-foreground">
                   Revise os dados antes de decidir. Cancelar encerra esta
                   demonstração; prosseguir abre uma confirmação final. Nenhuma
                   ação movimenta saldo real.
@@ -154,8 +151,8 @@ export function PendingVerifications({
           })}
         </ul>
       ) : (
-        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-dashed border-border bg-white p-5 text-sm text-muted-foreground">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface text-primary">
+        <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-5 text-sm text-muted-foreground">
+          <span className="flex size-8 shrink-0 items-center justify-center text-primary">
             <CirclePause aria-hidden="true" className="size-5" />
           </span>
           Nenhuma transação aguardando verificação.

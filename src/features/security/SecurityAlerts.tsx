@@ -52,7 +52,7 @@ export function SecurityAlerts({ alerts, onView }: SecurityAlertsProps) {
       </div>
 
       {alerts.length > 0 ? (
-        <ul className="mt-3 divide-y divide-border rounded-2xl border border-border bg-white px-4 shadow-sm sm:px-6">
+        <ul className="mt-3 divide-y divide-black/10 rounded-2xl bg-white px-4 sm:px-6">
           {alerts.map((alert) => {
             const Icon = alertIcons[alert.type];
 
@@ -62,7 +62,7 @@ export function SecurityAlerts({ alerts, onView }: SecurityAlertsProps) {
                 className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
               >
                 <div className="flex min-w-0 items-start gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <span className="shrink-0 pt-1 text-primary">
                     <Icon aria-hidden="true" className="size-5" />
                   </span>
                   <div className="min-w-0">
@@ -103,7 +103,7 @@ export function SecurityAlerts({ alerts, onView }: SecurityAlertsProps) {
           })}
         </ul>
       ) : (
-        <p className="mt-3 rounded-2xl border border-dashed border-border bg-white p-5 text-sm text-muted-foreground">
+        <p className="mt-3 rounded-2xl bg-white p-5 text-sm text-muted-foreground">
           Nenhum alerta registrado nesta demonstração.
         </p>
       )}

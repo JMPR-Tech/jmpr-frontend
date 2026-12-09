@@ -1,7 +1,10 @@
-import { redirect } from "next/navigation";
-
-export const instant = false;
+import { LoginForm } from "@/components/auth/LoginForm";
+import AuthLayout from "@/app/(auth)/layout";
 
 export default function Home() {
-  redirect("/dashboard");
+  return (
+    <AuthLayout>
+      <LoginForm />
+    </AuthLayout>
+  );
 }

@@ -1,14 +1,7 @@
 import Link from "next/link";
-import { Contact, Mail, Phone, WalletCards } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { AccountBalanceCard } from "@/features/accounts/AccountBalanceCard";
-import { accountMockData, type PixKeyType } from "@/mocks/accountMockData";
-
-const pixKeyIcons: Record<PixKeyType, LucideIcon> = {
-  CPF: Contact,
-  "E-mail": Mail,
-  Celular: Phone,
-};
+import { accountMockData } from "@/mocks/accountMockData";
+import { DepositForm } from "@/features/depositos/components/DepositForm";
 
 const accountFields = [
   { label: "Titular", value: accountMockData.customer.nomeCompleto },
@@ -29,42 +22,32 @@ const accountFields = [
 
 export default function ContasPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 sm:space-y-8">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <section aria-labelledby="accounts-title">
-        <p className="text-sm font-medium text-muted-foreground">
-          Sua área do cliente
-        </p>
         <h1
           id="accounts-title"
-          className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+          className="text-2xl font-semibold tracking-tight"
         >
           Minhas contas
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-          Consulte os dados da sua conta digital e suas chaves Pix.
+        <p className="mt-2 text-sm text-muted-foreground">
+          Dados da conta, depósito demonstrativo e chaves Pix.
         </p>
       </section>
 
       <AccountBalanceCard />
+      <DepositForm />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section
           aria-labelledby="account-details-title"
-          className="rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-7"
+          className="rounded-2xl bg-white p-5 sm:p-6"
         >
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <WalletCards aria-hidden="true" className="size-5" />
-            </span>
-            <h2
-              id="account-details-title"
-              className="text-lg font-semibold tracking-tight"
-            >
-              Dados da conta
-            </h2>
-          </div>
+          <h2 id="account-details-title" className="text-lg font-semibold">
+            Dados da conta
+          </h2>
 
-          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5">
+          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">
             {accountFields.map(({ label, value }) => (
               <div key={label} className="min-w-0">
                 <dt className="text-xs font-medium text-muted-foreground">
@@ -84,13 +67,13 @@ export default function ContasPage() {
 
         <section
           aria-labelledby="pix-keys-title"
-          className="rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-7"
+          className="rounded-2xl bg-white p-5 sm:p-6"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2
                 id="pix-keys-title"
-                className="text-lg font-semibold tracking-tight"
+                className="text-lg font-semibold"
               >
                 Minhas chaves Pix
               </h2>
@@ -98,7 +81,7 @@ export default function ContasPage() {
                 Use qualquer uma delas para receber.
               </p>
             </div>
-            <span className="rounded-full bg-complementary/25 px-3 py-1 text-xs font-semibold text-primary">
+            <span className="text-xs font-medium text-primary">
               Demonstração
             </span>
           </div>
@@ -107,19 +90,18 @@ export default function ContasPage() {
             Dados demonstrativos; estas chaves não têm confirmação de cadastro.
           </p>
 
-          <ul className="mt-4 space-y-3">
+          <ul className="mt-4 divide-y divide-black/10">
             {accountMockData.demonstration.pixKeys.map(({ type, value }) => {
-              const Icon = pixKeyIcons[type];
               const keyValue =
                 type === "E-mail" ? (
                   <Link
                     href={`mailto:${value}`}
-                    className="break-all text-sm font-semibold text-foreground hover:text-primary hover:underline"
+                    className="break-all text-sm font-medium text-foreground hover:text-primary hover:underline"
                   >
                     {value}
                   </Link>
                 ) : (
-                  <span className="text-sm font-semibold text-foreground">
+                  <span className="text-sm font-medium text-foreground">
                     {value}
                   </span>
                 );
@@ -127,11 +109,8 @@ export default function ContasPage() {
               return (
                 <li
                   key={type}
-                  className="flex min-w-0 items-center gap-3 rounded-2xl bg-surface/70 p-3.5"
+                  className="flex min-w-0 items-center justify-between gap-3 py-3"
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-sm">
-                    <Icon aria-hidden="true" className="size-5" />
-                  </span>
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-muted-foreground">
                       {type}

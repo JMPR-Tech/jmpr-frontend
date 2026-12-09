@@ -12,19 +12,20 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="pt-BR"
-      className="h-full antialiased group/sidebar"
+      className="antialiased group/sidebar"
       data-sidebar-mode="expanded"
+      data-dashboard-values-hidden="false"
       suppressHydrationWarning
     >
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html:
-              '(function(){try{document.documentElement.dataset.sidebarMode=localStorage.getItem("jumper-guard-sidebar-mode")==="compact"?"compact":"expanded"}catch(_){}})()',
+              '(function(){try{var r=document.documentElement;r.dataset.sidebarMode=localStorage.getItem("jumper-guard-sidebar-mode")==="compact"?"compact":"expanded";r.dataset.dashboardValuesHidden=localStorage.getItem("jumper-guard-dashboard-hide-values")==="true"?"true":"false"}catch(_){}})()',
           }}
         />
       </head>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body>{children}</body>
     </html>
   );
 }

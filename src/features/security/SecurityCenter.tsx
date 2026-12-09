@@ -122,18 +122,15 @@ export function SecurityCenter({
   }, [resolveTransfer, selectedTransfer]);
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 sm:space-y-8">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <section aria-labelledby="security-center-title">
-        <p className="text-sm font-medium text-muted-foreground">
-          Sua área do cliente
-        </p>
         <h1
           id="security-center-title"
-          className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+          className="text-2xl font-semibold tracking-tight"
         >
           Central de Segurança
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+        <p className="mt-2 text-sm text-muted-foreground">
           Gerencie suas proteções e revise alertas demonstrativos.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">

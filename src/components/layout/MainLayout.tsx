@@ -5,7 +5,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 
 export function MainLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-svh bg-background">
+    <div className="min-h-svh bg-[#D9EAE6]">
       <Sidebar />
       <div className="min-h-svh transition-[padding] duration-200 motion-reduce:transition-none md:pl-64 md:group-data-[sidebar-mode=compact]/sidebar:pl-16">
         <Header />

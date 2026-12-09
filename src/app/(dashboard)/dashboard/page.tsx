@@ -1,16 +1,15 @@
 import Link from "next/link";
 import {
-  ArrowDownLeft,
   ArrowLeftRight,
-  ArrowUpRight,
   Bot,
-  PauseCircle,
   ReceiptText,
   ShieldCheck,
-  WalletCards,
   type LucideIcon,
 } from "lucide-react";
-import { MoneyAmount } from "@/components/preferences/MoneyAmount";
+import {
+  DashboardMoneyValue,
+  DashboardValuesToggle,
+} from "@/features/dashboard/DashboardValues";
 import { dashboardMockData } from "@/features/dashboard/mockData";
 
 const quickActions: {
@@ -53,7 +52,7 @@ function QuickAction({
 }: (typeof quickActions)[number]) {
   const content = (
     <>
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+      <span className="flex size-8 shrink-0 items-center justify-center text-primary">
         <Icon aria-hidden="true" className="size-5" />
       </span>
       <span className="min-w-0">
@@ -65,7 +64,7 @@ function QuickAction({
     </>
   );
   const className =
-    "flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-background p-3 transition-colors hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-4 sm:p-4";
+    "flex min-h-16 items-center gap-3 rounded-xl bg-white px-4 py-3 transition-colors hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
     <Link href={href} className={className}>
@@ -76,64 +75,54 @@ function QuickAction({
 
 export default function DashboardPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-7 sm:space-y-8">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <section aria-labelledby="dashboard-title">
-        <p className="text-sm font-medium text-muted-foreground">
-          Sua área do cliente
-        </p>
         <h1
           id="dashboard-title"
-          className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+          className="text-2xl font-semibold tracking-tight"
         >
-          Olá, {dashboardMockData.customer.name}!{" "}
-          <span aria-hidden="true">👋</span>
+          Olá, {dashboardMockData.customer.name}!
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-          Suas transações com mais segurança.
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           Dados e movimentações demonstrativos.
         </p>
       </section>
 
       <section aria-labelledby="account-card-title">
-        <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-[#183c3b] p-5 text-primary-foreground shadow-lg shadow-primary/15 sm:p-8">
-          <div className="flex items-start justify-between gap-4">
+        <div className="rounded-2xl bg-white p-5 sm:p-7">
+          <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-medium text-white/75">
+              <p className="text-xs font-medium text-muted-foreground">
                 Sua conta digital
               </p>
-              <h2
-                id="account-card-title"
-                className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl"
-              >
+              <h2 id="account-card-title" className="mt-1 text-lg font-semibold">
                 Conta Jumper Guard
               </h2>
             </div>
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 sm:size-12">
-              <WalletCards aria-hidden="true" className="size-6" />
-            </span>
+            <DashboardValuesToggle />
           </div>
 
-          <p className="mt-5 text-sm font-semibold tracking-[0.12em] text-white/85">
+          <p className="mt-4 text-sm font-semibold tracking-wide text-muted-foreground">
             {dashboardMockData.account.maskedNumber}
           </p>
 
-          <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/15 pt-5">
+          <div className="mt-5 grid grid-cols-2 gap-4 border-t border-black/10 pt-4">
             <div>
-              <p className="text-xs font-medium text-white/70">
+              <p className="text-xs font-medium text-muted-foreground">
                 Saldo disponível
               </p>
-              <p className="mt-1 text-lg font-semibold sm:text-2xl">
-                <MoneyAmount value={dashboardMockData.account.availableBalance} />
+              <p className="mt-1 text-lg font-semibold">
+                <DashboardMoneyValue
+                  value={dashboardMockData.account.availableBalance}
+                />
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-white/70">
+              <p className="text-xs font-medium text-muted-foreground">
                 Aguardando verificação
               </p>
-              <p className="mt-1 text-lg font-semibold sm:text-2xl">
-                <MoneyAmount
+              <p className="mt-1 text-lg font-semibold">
+                <DashboardMoneyValue
                   value={dashboardMockData.account.awaitingVerification}
                 />
               </p>
@@ -160,19 +149,16 @@ export default function DashboardPage() {
         aria-label="Proteção e informações do Pix"
         className="grid gap-3 lg:grid-cols-2"
       >
-        <article className="flex items-start gap-4 rounded-2xl border border-[#d9d08a] bg-[#e8de88]/25 p-5 sm:p-6">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/70 text-primary">
-            <PauseCircle aria-hidden="true" className="size-5" />
-          </span>
+        <article className="rounded-2xl bg-white p-5">
           <div>
             <h2 className="font-semibold">Pix com Pausa</h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               Reserve um momento para revisar os dados antes de concluir um
               Pix.
             </p>
             <Link
               href="/pix"
-              className="mt-3 inline-flex min-h-9 items-center text-sm font-semibold text-primary hover:underline"
+              className="mt-2 inline-flex min-h-9 items-center text-sm font-medium text-primary hover:underline"
             >
               Saiba mais
             </Link>
@@ -193,30 +179,20 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <article className="rounded-2xl border border-border bg-background p-5 sm:p-6">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700">
-                <ArrowDownLeft aria-hidden="true" className="size-5" />
-              </span>
-              <p className="text-sm font-medium text-muted-foreground">
-                Entradas
-              </p>
-            </div>
-            <p className="mt-4 text-2xl font-semibold tracking-tight text-emerald-700">
-              <MoneyAmount value={dashboardMockData.cashFlow.inflows} />
+          <article className="rounded-xl bg-white p-4">
+            <p className="text-sm text-muted-foreground">Entradas</p>
+            <p className="mt-2 text-2xl font-semibold tracking-tight text-primary">
+              <DashboardMoneyValue
+                value={dashboardMockData.cashFlow.inflows}
+              />
             </p>
           </article>
-          <article className="rounded-2xl border border-border bg-background p-5 sm:p-6">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-700">
-                <ArrowUpRight aria-hidden="true" className="size-5" />
-              </span>
-              <p className="text-sm font-medium text-muted-foreground">
-                Saídas
-              </p>
-            </div>
-            <p className="mt-4 text-2xl font-semibold tracking-tight text-rose-700">
-              <MoneyAmount value={dashboardMockData.cashFlow.outflows} />
+          <article className="rounded-xl bg-white p-4">
+            <p className="text-sm text-muted-foreground">Saídas</p>
+            <p className="mt-2 text-2xl font-semibold tracking-tight">
+              <DashboardMoneyValue
+                value={dashboardMockData.cashFlow.outflows}
+              />
             </p>
           </article>
         </div>
@@ -242,48 +218,28 @@ export default function DashboardPage() {
             Ver extrato
           </Link>
         </div>
-        <div className="mt-3 divide-y divide-border rounded-2xl border border-border bg-background px-4 sm:px-6">
+        <div className="mt-3 divide-y divide-black/10 rounded-2xl bg-white px-4 sm:px-6">
           {dashboardMockData.transactions.map((transaction) => {
             const incoming = transaction.type === "in";
 
             return (
               <article
                 key={transaction.id}
-                className="flex items-center justify-between gap-4 py-4"
+                className="flex items-center justify-between gap-4 py-3"
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
-                      incoming
-                        ? "bg-emerald-500/10 text-emerald-700"
-                        : "bg-surface text-muted-foreground"
-                    }`}
-                  >
-                    {incoming ? (
-                      <ArrowDownLeft
-                        aria-hidden="true"
-                        className="size-5"
-                      />
-                    ) : (
-                      <ArrowUpRight aria-hidden="true" className="size-5" />
-                    )}
-                  </span>
-                  <div className="min-w-0">
+                <div className="min-w-0">
                     <h3 className="truncate text-sm font-semibold">
                       {transaction.description}
                     </h3>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       {transaction.date} · {incoming ? "Entrada" : "Saída"}
                     </p>
-                  </div>
                 </div>
-                <p
-                  className={`shrink-0 text-sm font-semibold ${
-                    incoming ? "text-emerald-700" : "text-foreground"
-                  }`}
-                >
-                  {incoming ? "+" : "−"}
-                  <MoneyAmount value={transaction.amount} />
+                <p className="shrink-0 text-sm font-semibold">
+                  <DashboardMoneyValue
+                    value={transaction.amount}
+                    prefix={incoming ? "+" : "−"}
+                  />
                 </p>
               </article>
             );

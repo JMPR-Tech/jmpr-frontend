@@ -1,0 +1,16 @@
+export const validationMessages = {
+  required: "Este campo é obrigatório.",
+  email: "Informe um e-mail válido.",
+  cpf: "Informe um CPF válido.",
+  phone: "Informe um telefone válido com DDD.",
+  passwordConfirmation: "As senhas informadas não conferem.",
+  fullName: "Informe pelo menos 2 palavras no nome completo.",
+  loginPassword: "Informe uma senha com 8 dígitos numéricos.",
+  amountRequired: "Informe um valor.",
+  amountPositive: "O valor deve ser maior que zero.",
+  amountDecimals: "Use no máximo duas casas decimais.",
+  amountMin: "O valor está abaixo do mínimo permitido.",
+  amountMax: "O valor excede o máximo permitido.",
+  messageRequired: "Digite uma mensagem.",
+  messageMax: "A mensagem deve ter no máximo 500 caracteres.",
+} as const;

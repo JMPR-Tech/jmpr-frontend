@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
 import { protectionWeekDays } from "@/features/security/protectionScheduleDays";
@@ -29,26 +29,16 @@ export function ProtectionStatusSummary() {
   return (
     <section
       aria-labelledby="protection-status-title"
-      className="rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-7"
+      className="rounded-2xl bg-white p-5 sm:p-6"
     >
-      <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <ShieldCheck aria-hidden="true" className="size-6" />
-        </span>
-        <div>
-          <h2
-            id="protection-status-title"
-            className="text-lg font-semibold tracking-tight"
-          >
-            Status da proteção
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Preferências locais da demonstração.
-          </p>
-        </div>
-      </div>
+      <h2 id="protection-status-title" className="text-lg font-semibold">
+        Status da proteção
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Preferências locais da demonstração.
+      </p>
 
-      <dl className="mt-5 divide-y divide-border border-t border-border">
+      <dl className="mt-4 divide-y divide-black/10 border-t border-black/10">
         <div className="flex items-center justify-between gap-4 py-4">
           <dt className="text-sm font-medium">Proteção de Transações</dt>
           <dd

@@ -44,7 +44,7 @@ export function SecurityAlertDetailsModal({
       onClose={onClose}
     >
       <div className="flex items-start gap-3 pr-10">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+        <span className="flex size-8 shrink-0 items-center justify-center text-primary">
           <CircleAlert aria-hidden="true" className="size-5" />
         </span>
         <div className="min-w-0">
@@ -64,7 +64,7 @@ export function SecurityAlertDetailsModal({
         {alert.description}
       </p>
 
-      <dl className="mt-5 grid gap-4 rounded-2xl bg-surface/60 p-4 sm:grid-cols-2">
+      <dl className="mt-5 grid gap-4 rounded-xl bg-[#D9EAE6]/45 p-4 sm:grid-cols-2">
         <div>
           <dt className="text-xs font-medium text-muted-foreground">
             Data e horário

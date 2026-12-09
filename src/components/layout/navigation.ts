@@ -6,6 +6,7 @@ import {
   ReceiptText,
   Settings,
   ShieldCheck,
+  UserRound,
   WalletCards,
   type LucideIcon,
 } from "lucide-react";
@@ -46,13 +47,18 @@ const assistant: NavigationItem = {
   label: "Assistente",
   icon: Bot,
 };
+const profile: NavigationItem = {
+  href: "/perfil",
+  label: "Perfil",
+  icon: UserRound,
+};
 const settings: NavigationItem = {
   href: "/configuracoes",
   label: "Configurações",
   icon: Settings,
 };
 const logout: NavigationItem = {
-  href: "/login",
+  href: "/",
   label: "Sair",
   icon: LogOut,
 };
@@ -63,6 +69,7 @@ export const moreNavigation: NavigationItem[] = [
   accounts,
   security,
   assistant,
+  profile,
   settings,
   logout,
 ];
@@ -74,6 +81,7 @@ export const allNavigation = [
   statement,
   security,
   assistant,
+  profile,
   settings,
   logout,
 ];
