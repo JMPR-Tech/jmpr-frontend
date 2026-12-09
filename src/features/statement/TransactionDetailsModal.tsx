@@ -85,14 +85,14 @@ export function TransactionDetailsModal({
         type="button"
         aria-label="Fechar detalhes"
         onClick={onClose}
-        className="absolute inset-0 bg-[#183c3b]/45 backdrop-blur-sm"
+        className="absolute inset-0 bg-transparent"
       />
       <section
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="transaction-dialog-title"
-        className="relative z-10 max-h-[min(90vh,42rem)] w-full max-w-lg overflow-y-auto rounded-3xl border border-border bg-white p-5 shadow-2xl sm:p-7"
+        className="relative z-10 max-h-[min(90vh,42rem)] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-black/5 sm:p-7"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
