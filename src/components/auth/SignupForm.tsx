@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { Brand } from "@/components/layout/Brand";
 import { Button } from "@/components/ui/button";
+import { cadastrarCliente } from "@/services/clienteService";
+import { getApiErrorMessage } from "@/lib/api";
 
 type SignupFields = {
   fullName: string;
@@ -170,6 +172,32 @@ function isValidBirthDate(value: string) {
   );
 }
 
+function formatBirthDateForApi(value: string) {
+  return `${value.slice(6)}-${value.slice(3, 5)}-${value.slice(0, 2)}`;
+}
+
+function formatAddress(fields: SignupFields) {
+  const streetLine = [
+    fields.street.trim(),
+    fields.number.trim() ? `nº ${fields.number.trim()}` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const cityAndState = [fields.city.trim(), fields.state.trim()]
+    .filter(Boolean)
+    .join(" - ");
+
+  return [
+    streetLine,
+    fields.complement.trim(),
+    fields.neighborhood.trim(),
+    cityAndState,
+    fields.postalCode.trim() ? `CEP ${fields.postalCode.trim()}` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
 function validateFields(fields: SignupFields): SignupErrors {
   const errors: SignupErrors = {};
   const requiredFields: SignupField[] = [
@@ -233,6 +261,9 @@ export function SignupForm() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmationVisible, setConfirmationVisible] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
+  const [submissionError, setSubmissionError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submissionInProgress = useRef(false);
   const fieldRefs = useRef<Partial<Record<SignupField, HTMLInputElement | null>>>(
     {},
   );
@@ -255,13 +286,19 @@ export function SignupForm() {
         : {}),
     }));
     setSuccessMessage("");
+    setSubmissionError("");
   }
 
-  function submitSignup(event: FormEvent<HTMLFormElement>) {
+  async function submitSignup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submissionInProgress.current) {
+      return;
+    }
+
     const nextErrors = validateFields(fields);
     setErrors(nextErrors);
     setSuccessMessage("");
+    setSubmissionError("");
 
     const firstInvalidField = fieldOrder.find((field) => nextErrors[field]);
     if (firstInvalidField) {
@@ -269,9 +306,32 @@ export function SignupForm() {
       return;
     }
 
-    setSuccessMessage(
-      "Dados validados. Nenhuma conta foi criada",
-    );
+    submissionInProgress.current = true;
+    setIsSubmitting(true);
+
+    try {
+      const endereco = formatAddress(fields);
+      await cadastrarCliente({
+        nomeCompleto: fields.fullName.trim(),
+        cpf: digitsOnly(fields.cpf),
+        email: fields.email.trim(),
+        telefone: digitsOnly(fields.phone),
+        dataNascimento: formatBirthDateForApi(fields.birthDate),
+        senha: fields.password,
+        ...(endereco ? { endereco } : {}),
+      });
+
+      setFields(initialFields);
+      setErrors({});
+      setSuccessMessage(
+        "Cadastro concluído. Você já pode entrar com seu e-mail e senha.",
+      );
+    } catch (error: unknown) {
+      setSubmissionError(getApiErrorMessage(error));
+    } finally {
+      submissionInProgress.current = false;
+      setIsSubmitting(false);
+    }
   }
 
   function renderField({
@@ -497,7 +557,12 @@ export function SignupForm() {
                 Leva menos de dois minutos.
               </p>
 
-              <form className="mt-6 space-y-4" noValidate onSubmit={submitSignup}>
+              <form
+                className="mt-6 space-y-4"
+                noValidate
+                onSubmit={submitSignup}
+                aria-busy={isSubmitting}
+              >
                 {renderField({
                   field: "fullName",
                   label: "Nome completo",
@@ -620,12 +685,21 @@ export function SignupForm() {
                     {successMessage}
                   </p>
                 ) : null}
+                {submissionError ? (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-destructive/20 bg-destructive/5 px-3.5 py-3 text-sm leading-5 text-destructive"
+                  >
+                    {submissionError}
+                  </p>
+                ) : null}
 
                 <Button
                   type="submit"
+                  disabled={isSubmitting}
                   className="min-h-12 w-full rounded-xl bg-cta font-semibold text-foreground hover:bg-cta/80"
                 >
-                  Criar conta
+                  {isSubmitting ? "Criando conta..." : "Criar conta"}
                 </Button>
               </form>
 
