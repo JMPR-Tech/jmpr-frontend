@@ -4,11 +4,23 @@ import Link from "next/link";
 import { Eye, EyeOff, ShieldCheck, WalletCards } from "lucide-react";
 import { MoneyAmount } from "@/components/preferences/MoneyAmount";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
+import { useCustomerAccount } from "@/components/accounts/CustomerAccountProvider";
 import { accountMockData } from "@/mocks/accountMockData";
 
 export function AccountBalanceCard() {
   const { hideBalances, setHideBalances } = usePreferences();
-  const maskedAccountNumber = `•••• ${accountMockData.account.numeroConta.slice(-4)}`;
+  const {
+    account,
+    accountStatus,
+    accountError,
+    balance,
+    balanceStatus,
+    balanceError,
+    refresh,
+  } = useCustomerAccount();
+  const maskedAccountNumber = account?.numeroConta
+    ? `•••• ${account.numeroConta.slice(-4)}`
+    : null;
 
   return (
     <section aria-labelledby="account-balance-title">
@@ -33,8 +45,18 @@ export function AccountBalanceCard() {
           </span>
         </div>
 
-        <p className="mt-5 text-sm font-semibold tracking-[0.12em] text-white/85">
-          {maskedAccountNumber}
+        <p
+          className="mt-5 text-sm font-semibold tracking-[0.12em] text-white/85"
+          role={accountStatus === "loading" ? "status" : undefined}
+        >
+          {maskedAccountNumber ??
+            (accountStatus === "loading"
+              ? "Carregando dados da conta..."
+              : accountStatus === "missing-id"
+                ? "Cliente não identificado nesta sessão."
+                : accountStatus === "not-found"
+                  ? "Nenhuma conta vinculada a este cliente."
+                  : accountError ?? "Dados da conta indisponíveis.")}
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/15 pt-5">
@@ -57,13 +79,30 @@ export function AccountBalanceCard() {
                 )}
               </button>
             </div>
-            <p className="text-lg font-semibold sm:text-2xl">
-              <MoneyAmount value={accountMockData.account.saldo} />
+            <p
+              className="text-lg font-semibold sm:text-2xl"
+              role={
+                balanceStatus === "loading" ||
+                balanceStatus === "ready"
+                  ? "status"
+                  : undefined
+              }
+            >
+              {balanceStatus === "ready" && balance !== null ? (
+                <MoneyAmount value={balance} />
+              ) : balanceStatus === "loading" ? (
+                "Carregando saldo..."
+              ) : (
+                "Saldo indisponível"
+              )}
             </p>
+            {balanceError ? (
+              <p className="mt-1 text-xs text-white/75">{balanceError}</p>
+            ) : null}
           </div>
           <div>
             <p className="text-xs font-medium text-white/70">
-              Aguardando verificação
+              Aguardando verificação · demonstrativo
             </p>
             <p className="mt-1 text-lg font-semibold sm:text-2xl">
               <MoneyAmount
@@ -72,6 +111,21 @@ export function AccountBalanceCard() {
             </p>
           </div>
         </div>
+
+        {(accountStatus === "error" || balanceStatus === "error") && (
+          <div className="mt-4">
+            <p role="alert" className="text-sm text-white/85">
+              {accountError ?? balanceError}
+            </p>
+            <button
+              type="button"
+              onClick={refresh}
+              className="mt-2 min-h-9 rounded-lg px-2 text-sm font-semibold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        )}
 
         <Link
           href="/extrato"
