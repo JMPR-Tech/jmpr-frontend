@@ -50,14 +50,15 @@ export function PixConfirmationDialog({
   const isCancelStep =
     step === "cancel-verification" || step === "cancel-confirmation";
   const isSuccessStep = step === "success";
+  const isSimulated = transfer.origem === "SIMULADA";
   const recipient = pixMockData.contatos.find(
     (contact) => contact.conta.id === transfer.contaDestino,
   );
   const pixKey = recipient?.chaves[0]?.valor;
   const riskClassification =
-    transfer.valor >= pixMockData.risk.highRiskAmountThreshold
-      ? "Alto"
-      : "Não classificado como alto";
+    transfer.simulacaoAltoRisco
+      ? "Alto (simulação de demonstração)"
+      : "Baixo (simulação de demonstração)";
   const title =
     step === "verification-review"
       ? "Aprovar verificação e continuar?"
@@ -66,18 +67,32 @@ export function PixConfirmationDialog({
         : isCancelStep
           ? "Cancelar Pix?"
           : transfer.status === "CANCELADA"
-            ? "Pix cancelado"
-            : "Pix confirmado";
+            ? isSimulated
+              ? "Simulação cancelada"
+              : "Pix cancelado"
+            : isSimulated
+              ? "Demonstração concluída"
+              : "Pix confirmado";
   const description =
     step === "verification-review"
-      ? "A aprovação encerra somente a etapa de verificação e não conclui a transferência."
+      ? isSimulated
+        ? "Esta aprovação atualiza somente o estado demonstrativo para aguardando confirmação; não conclui a transferência nem chama a API."
+        : "A aprovação encerra somente a etapa de verificação e não conclui a transferência."
       : step === "final-confirmation"
-        ? "A operação passou pela etapa de verificação e agora aguarda sua confirmação final. Confira os dados antes de confirmar o Pix."
+        ? isSimulated
+          ? "A verificação demonstrativa foi aprovada. A transferência ainda não foi realizada; confira os dados antes da confirmação final."
+          : "A operação passou pela etapa de verificação e agora aguarda sua confirmação final. Confira os dados antes de confirmar o Pix."
         : isCancelStep
-          ? "Deseja cancelar este Pix? A operação será marcada como cancelada e nenhum saldo será movimentado."
+          ? isSimulated
+            ? "Deseja cancelar esta demonstração? O estado demonstrativo será atualizado e nenhum saldo real será movimentado."
+            : "Deseja cancelar este Pix? A operação será marcada como cancelada e nenhum saldo será movimentado."
           : transfer.status === "CANCELADA"
-            ? "O Pix foi cancelado. Nenhum saldo foi movimentado."
-            : "O Pix foi confirmado e concluído. Nenhum saldo real foi movimentado.";
+            ? isSimulated
+              ? "O estado demonstrativo foi atualizado para CANCELADA. Nenhuma operação foi enviada à API e nenhum saldo real foi movimentado."
+              : "O Pix foi cancelado. Nenhum saldo foi movimentado."
+            : isSimulated
+              ? "O estado demonstrativo foi atualizado para CONCLUIDA. Nenhuma operação foi enviada à API e nenhum saldo real foi movimentado."
+              : "O Pix foi confirmado e concluído. Nenhum saldo real foi movimentado.";
 
   return (
     <SecurityDialog
@@ -115,6 +130,11 @@ export function PixConfirmationDialog({
                   ? "Confirmação de cancelamento"
                   : "Resultado da operação"}
           </p>
+          {isSimulated ? (
+            <p className="mt-1 text-xs font-medium text-primary">
+                  Simulação de demonstração
+            </p>
+          ) : null}
           <h2
             id="pix-confirmation-dialog-title"
             className="mt-1 text-lg font-semibold tracking-tight"
@@ -188,7 +208,9 @@ export function PixConfirmationDialog({
       </dl>
 
       <p className="mt-4 rounded-2xl border border-primary/15 bg-primary/5 p-3.5 text-xs leading-5 text-muted-foreground">
-        Nenhum saldo real será movimentado.
+        {isSimulated
+          ? "Fluxo exclusivamente demonstrativo: nenhuma verificação, confirmação ou ação de cancelamento será enviada à API; nenhum saldo real será movimentado."
+          : "Nenhum saldo real será movimentado."}
       </p>
 
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

@@ -96,9 +96,9 @@ export function PendingVerifications({
           <ul className="mt-3 space-y-3">
             {verificationTransfers.map((transfer) => {
               const riskClassification =
-                transfer.valor >= pixMockData.risk.highRiskAmountThreshold
-                  ? "Alto"
-                  : "Não classificado como alto";
+                transfer.simulacaoAltoRisco
+                  ? "Alto (simulação de demonstração)"
+                  : "Baixo (simulação de demonstração)";
 
               return (
                 <li
@@ -115,14 +115,21 @@ export function PendingVerifications({
                           Pix aguardando verificação
                         </h3>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          Classificação de risco: {riskClassification}
+                          {riskClassification}
                         </p>
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
-                      <AlertTriangle aria-hidden="true" className="size-3.5" />
-                      Pendente
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {transfer.origem === "SIMULADA" ? (
+                        <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                          Simulação de demonstração
+                        </span>
+                      ) : null}
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
+                        <AlertTriangle aria-hidden="true" className="size-3.5" />
+                        Pendente
+                      </span>
+                    </div>
                   </div>
 
                   <TransferDetails
@@ -131,9 +138,10 @@ export function PendingVerifications({
                   />
 
                   <p className="mt-4 rounded-2xl border border-primary/10 bg-primary/5 p-3.5 text-xs leading-5 text-muted-foreground">
-                    Esta operação aguarda verificação antes da confirmação.
-                    Aprovar a verificação não conclui o Pix; a confirmação
-                    final ainda será necessária. Cancelar não movimenta saldo.
+                    Esta operação demonstrativa aguarda verificação antes da
+                    confirmação. Aprovar a verificação não conclui o Pix; a
+                    confirmação final ainda será necessária. Nenhuma ação
+                    demonstrativa chama a API ou movimenta saldo real.
                   </p>
 
                   <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -191,9 +199,16 @@ export function PendingVerifications({
                 className="rounded-3xl border border-[#d9d08a] bg-white p-5 shadow-sm sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <h3 className="text-sm font-semibold">
-                    Pix aguardando confirmação
-                  </h3>
+                  <div>
+                    <h3 className="text-sm font-semibold">
+                      Pix aguardando confirmação
+                    </h3>
+                    {transfer.origem === "SIMULADA" ? (
+                      <p className="mt-1 text-xs font-medium text-primary">
+                        Simulação de demonstração
+                      </p>
+                    ) : null}
+                  </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
                     <AlertTriangle aria-hidden="true" className="size-3.5" />
                     Aguardando confirmação
@@ -204,8 +219,9 @@ export function PendingVerifications({
                   statusLabel="Aguardando confirmação"
                 />
                 <p className="mt-4 rounded-2xl border border-primary/10 bg-primary/5 p-3.5 text-xs leading-5 text-muted-foreground">
-                  A verificação foi aprovada. O Pix ainda não foi concluído e
-                  precisa da sua confirmação final.
+                  A verificação demonstrativa foi aprovada. O Pix ainda não
+                  foi concluído e precisa da sua confirmação final. Nenhuma
+                  operação real foi enviada à API.
                 </p>
                 <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                   <Button

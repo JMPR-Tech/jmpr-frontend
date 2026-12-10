@@ -79,6 +79,11 @@ export function SecurityAlerts({ alerts, onView }: SecurityAlertsProps) {
                       >
                         {alertStatus[alert.status]}
                       </span>
+                      {alert.origem === "SIMULADA" ? (
+                        <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
+                          Simulação de demonstração
+                        </span>
+                      ) : null}
                     </div>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
                       {alert.description}
