@@ -1,0 +1,49 @@
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://jumperguard-backend.onrender.com"
+)
+  .trim()
+  .replace(/\/+$/, "");
+
+export async function POST(request: Request) {
+  const headers = new Headers();
+  const contentType = request.headers.get("content-type");
+  const accept = request.headers.get("accept");
+  if (contentType) {
+    headers.set("content-type", contentType);
+  }
+  if (accept) {
+    headers.set("accept", accept);
+  }
+
+  let upstreamResponse: Response;
+  try {
+    upstreamResponse = await fetch(new URL("api/cliente", `${API_URL}/`), {
+      method: "POST",
+      headers,
+      body: await request.arrayBuffer(),
+      cache: "no-store",
+    });
+  } catch {
+    return Response.json(
+      { mensagem: "A API está temporariamente indisponível." },
+      { status: 502 },
+    );
+  }
+
+  const responseHeaders = new Headers();
+  const responseContentType = upstreamResponse.headers.get("content-type");
+  if (responseContentType) {
+    responseHeaders.set("content-type", responseContentType);
+  }
+
+  return new Response(
+    [204, 205, 304].includes(upstreamResponse.status)
+      ? null
+      : upstreamResponse.body,
+    {
+      status: upstreamResponse.status,
+      headers: responseHeaders,
+    },
+  );
+}
