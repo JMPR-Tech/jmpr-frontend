@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Brand } from "@/components/layout/Brand";
 import { Button } from "@/components/ui/button";
+import { saveCurrentClientId } from "@/lib/currentClient";
 import { cadastrarCliente } from "@/services/clienteService";
 import { getApiErrorMessage } from "@/lib/api";
 
@@ -311,7 +312,7 @@ export function SignupForm() {
 
     try {
       const endereco = formatAddress(fields);
-      await cadastrarCliente({
+      const customer = await cadastrarCliente({
         nomeCompleto: fields.fullName.trim(),
         cpf: digitsOnly(fields.cpf),
         email: fields.email.trim(),
@@ -320,11 +321,14 @@ export function SignupForm() {
         senha: fields.password,
         ...(endereco ? { endereco } : {}),
       });
+      const hasSessionClientId = saveCurrentClientId(customer.id);
 
       setFields(initialFields);
       setErrors({});
       setSuccessMessage(
-        "Cadastro concluído. Você já pode entrar com seu e-mail e senha.",
+        hasSessionClientId
+          ? "Cadastro concluído. Você já pode entrar com seu e-mail e senha."
+          : "Cadastro concluído, mas a API não retornou um identificador para carregar seus dados nesta sessão.",
       );
     } catch (error: unknown) {
       setSubmissionError(getApiErrorMessage(error));
