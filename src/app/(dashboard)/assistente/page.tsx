@@ -9,7 +9,7 @@ export default function AssistentePage() {
       <Suspense
         fallback={
           <p role="status" className="text-sm text-muted-foreground">
-            Preparando o assistente demonstrativo...
+            Preparando o assistente...
           </p>
         }
       >

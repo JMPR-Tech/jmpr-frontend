@@ -1,4 +1,4 @@
-const steps = ["Dados", "Resumo", "Análise", "Status"];
+const steps = ["Dados", "Análise", "Confirmação", "Status"];
 
 export function PixProgress({ currentStep }: { currentStep: number }) {
   return (
@@ -12,7 +12,7 @@ export function PixProgress({ currentStep }: { currentStep: number }) {
             <li
               key={step}
               aria-current={isCurrent ? "step" : undefined}
-              className="relative flex flex-col items-center text-center"
+              className="relative flex min-w-0 flex-col items-center text-center"
             >
               {index > 0 ? (
                 <span
@@ -25,7 +25,7 @@ export function PixProgress({ currentStep }: { currentStep: number }) {
               <span
                 className={`relative z-10 flex size-8 items-center justify-center rounded-full border text-xs font-semibold ${
                   isCurrent
-                    ? "border-primary bg-primary text-white"
+                    ? "border-primary bg-primary text-primary-foreground"
                     : isComplete
                       ? "border-primary bg-primary/10 text-primary"
                       : "border-border bg-white text-muted-foreground"
@@ -34,7 +34,7 @@ export function PixProgress({ currentStep }: { currentStep: number }) {
                 {index + 1}
               </span>
               <span
-                className={`mt-2 text-xs sm:text-sm ${
+                className={`mt-2 w-full min-w-0 break-words px-1 text-[9px] leading-3 tracking-tight sm:text-sm sm:leading-normal ${
                   isCurrent || isComplete
                     ? "font-semibold text-foreground"
                     : "text-muted-foreground"

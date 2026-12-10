@@ -44,24 +44,16 @@ export function SettingsView() {
   const confirmLogout = useCallback(() => {
     setLogoutDialogOpen(false);
     setLogoutNotice(
-      "Esta demonstração não possui autenticação; nenhuma sessão foi encerrada.",
+      "Não possui autenticação; nenhuma sessão foi encerrada.",
     );
   }, []);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 sm:space-y-8">
       <section aria-labelledby="settings-title">
-        <p className="text-sm font-medium text-muted-foreground">
-          Sua área do cliente
-        </p>
-        <h1
-          id="settings-title"
-          className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
-        >
-          Configurações
-        </h1>
         <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-          Gerencie seus dados e preferências locais da demonstração.
+          Deixe o Jumper Guard do seu jeito e configure sua experiência de
+          segurança.
         </p>
       </section>
 
@@ -149,15 +141,15 @@ export function SettingsView() {
             <SecurityToggle
               id="settings-hide-balances"
               label="Ocultar saldo"
-              description="Esconder valores nas telas da conta."
+              description={
+                hideBalances
+                  ? "Toque para exibir seu saldo."
+                  : "Toque para ocultar seu saldo."
+              }
               checked={hideBalances}
               onChange={setHideBalances}
             />
           </div>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            As preferências são mantidas durante a navegação nesta sessão e não
-            se conectam a um serviço real.
-          </p>
         </section>
       </section>
 
@@ -203,9 +195,6 @@ export function SettingsView() {
               </h2>
             </div>
           </div>
-          <p className="mt-4 text-sm leading-6 text-muted-foreground">
-            Esta ação é apenas demonstrativa. Nenhuma sessão será encerrada.
-          </p>
           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Button
               type="button"

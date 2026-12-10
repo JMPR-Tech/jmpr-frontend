@@ -117,7 +117,7 @@ function getRecentTransactionsResponse(transactions: Movimentacao[]) {
 }
 
 function getSecurityAlertResponse() {
-  return "Esta demonstração não consulta alertas reais nem monitora atividade da conta. Ela apresenta apenas informações educativas sobre segurança; verifique os canais oficiais do serviço para alertas efetivos.";
+  return "";
 }
 
 function getSecurityProtectionResponse() {
@@ -125,11 +125,11 @@ function getSecurityProtectionResponse() {
 }
 
 function getPixPauseResponse() {
-  return "Pix com Pausa é um conceito de proteção que reserva um momento para revisar os dados antes da confirmação. Em uma demonstração, uma operação aguardando confirmação não movimenta saldo; só uma confirmação posterior mudaria seu estado.";
+  return "Pix com Pausa é um conceito de proteção que reserva um momento para revisar os dados antes da confirmação. Uma operação aguardando confirmação não movimenta saldo; só uma confirmação posterior mudaria seu estado.";
 }
 
 function getPixPendingResponse() {
-  return "Uma transferência pode aguardar confirmação para que os dados sejam revisados, por exemplo, quando uma regra demonstrativa indica atenção adicional. Enquanto estiver pendente, ela não deve ser contabilizada como movimentação efetivada.";
+  return "Uma transferência pode aguardar confirmação para que os dados sejam revisados, por exemplo, quando uma regraindica atenção adicional. Enquanto estiver pendente, ela não deve ser contabilizada como movimentação efetivada.";
 }
 
 function getBudgetingResponse() {

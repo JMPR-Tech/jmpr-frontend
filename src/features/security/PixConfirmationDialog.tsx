@@ -1,52 +1,131 @@
 "use client";
 
-import { Check, CircleHelp } from "lucide-react";
+import { AlertTriangle, Check, CircleHelp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatCurrency, formatDateTime } from "@/features/pix/pixFormatting";
+import { formatCurrency, formatDateTime, maskPixKey } from "@/features/pix/pixFormatting";
 import { SecurityDialog } from "@/features/security/SecurityDialog";
-import { pixMockData, type PixRecentTransfer } from "@/mocks/pixMockData";
+import { pixMockData, type PixRecentTransfer, type StatusPix } from "@/mocks/pixMockData";
+
+export type PixConfirmationStep =
+  | "verification-review"
+  | "final-confirmation"
+  | "cancel-verification"
+  | "cancel-confirmation"
+  | "success";
 
 type PixConfirmationDialogProps = {
   transfer: PixRecentTransfer;
+  step: PixConfirmationStep;
   onClose: () => void;
-  onConfirm: () => void;
+  onApproveVerification: () => void;
+  onConfirmPix: () => void;
+  onRequestCancel: () => void;
+  onCancelBack: () => void;
+  onConfirmCancel: () => void;
 };
+
+function getStatusLabel(status: StatusPix) {
+  switch (status) {
+    case "AGUARDANDO_VERIFICACAO":
+      return "Aguardando verificação";
+    case "AGUARDANDO_CONFIRMACAO":
+      return "Aguardando confirmação";
+    case "CONCLUIDA":
+      return "Concluído";
+    case "CANCELADA":
+      return "Cancelado";
+  }
+}
 
 export function PixConfirmationDialog({
   transfer,
+  step,
   onClose,
-  onConfirm,
+  onApproveVerification,
+  onConfirmPix,
+  onRequestCancel,
+  onCancelBack,
+  onConfirmCancel,
 }: PixConfirmationDialogProps) {
+  const isCancelStep =
+    step === "cancel-verification" || step === "cancel-confirmation";
+  const isSuccessStep = step === "success";
   const recipient = pixMockData.contatos.find(
     (contact) => contact.conta.id === transfer.contaDestino,
   );
+  const pixKey = recipient?.chaves[0]?.valor;
+  const riskClassification =
+    transfer.valor >= pixMockData.risk.highRiskAmountThreshold
+      ? "Alto"
+      : "Não classificado como alto";
+  const title =
+    step === "verification-review"
+      ? "Aprovar verificação e continuar?"
+      : step === "final-confirmation"
+        ? "Verificação aprovada!"
+        : isCancelStep
+          ? "Cancelar Pix?"
+          : transfer.status === "CANCELADA"
+            ? "Pix cancelado"
+            : "Pix confirmado";
+  const description =
+    step === "verification-review"
+      ? "A aprovação encerra somente a etapa de verificação e não conclui a transferência."
+      : step === "final-confirmation"
+        ? "A operação passou pela etapa de verificação e agora aguarda sua confirmação final. Confira os dados antes de confirmar o Pix."
+        : isCancelStep
+          ? "Deseja cancelar este Pix? A operação será marcada como cancelada e nenhum saldo será movimentado."
+          : transfer.status === "CANCELADA"
+            ? "O Pix foi cancelado. Nenhum saldo foi movimentado."
+            : "O Pix foi confirmado e concluído. Nenhum saldo real foi movimentado.";
 
   return (
     <SecurityDialog
       titleId="pix-confirmation-dialog-title"
-      closeLabel="Fechar confirmação"
+      closeLabel="Fechar detalhes do Pix"
       onClose={onClose}
     >
       <div className="flex items-start gap-3 pr-10">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#e8de88]/40 text-[#716715]">
-          <CircleHelp aria-hidden="true" className="size-5" />
+        <span
+          className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
+            isSuccessStep
+              ? "bg-emerald-100 text-emerald-700"
+              : isCancelStep
+                ? "bg-destructive/10 text-destructive"
+                : step === "final-confirmation"
+                  ? "bg-emerald-100 text-emerald-700"
+                  : "bg-[#e8de88]/40 text-[#716715]"
+          }`}
+        >
+          {isSuccessStep || step === "final-confirmation" ? (
+            <Check aria-hidden="true" className="size-5" />
+          ) : isCancelStep ? (
+            <AlertTriangle aria-hidden="true" className="size-5" />
+          ) : (
+            <CircleHelp aria-hidden="true" className="size-5" />
+          )}
         </span>
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">
-            Revisão final
+            {step === "verification-review"
+              ? "Revisão da operação"
+              : step === "final-confirmation"
+                ? "Confirmação final"
+                : isCancelStep
+                  ? "Confirmação de cancelamento"
+                  : "Resultado da operação"}
           </p>
           <h2
             id="pix-confirmation-dialog-title"
             className="mt-1 text-lg font-semibold tracking-tight"
           >
-            Confirmar prosseguimento do Pix?
+            {title}
           </h2>
         </div>
       </div>
 
       <p className="mt-4 text-sm leading-6 text-muted-foreground">
-        Revise as informações. O Pix só será marcado como concluído nesta
-        demonstração após a confirmação abaixo.
+        {description}
       </p>
 
       <dl className="mt-5 grid gap-4 rounded-2xl bg-surface/60 p-4 sm:grid-cols-2">
@@ -54,8 +133,16 @@ export function PixConfirmationDialog({
           <dt className="text-xs font-medium text-muted-foreground">
             Destinatário
           </dt>
-          <dd className="mt-1 text-sm font-semibold">
+          <dd className="mt-1 break-words text-sm font-semibold">
             {transfer.destinatarioNome}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-muted-foreground">
+            Chave Pix
+          </dt>
+          <dd className="mt-1 break-all text-sm font-semibold">
+            {pixKey ? maskPixKey(pixKey) : "Não informado"}
           </dd>
         </div>
         <div>
@@ -64,49 +151,125 @@ export function PixConfirmationDialog({
             {formatCurrency(transfer.valor)}
           </dd>
         </div>
-        {recipient ? (
+        <div>
+          <dt className="text-xs font-medium text-muted-foreground">
+            Descrição
+          </dt>
+          <dd className="mt-1 break-words text-sm font-semibold">
+            {transfer.descricao}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-muted-foreground">
+            Data e horário
+          </dt>
+          <dd className="mt-1 text-sm font-semibold">
+            {formatDateTime(
+              transfer.dataHoraConfirmacao ?? transfer.dataHoraSolicitacao,
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-muted-foreground">Status</dt>
+          <dd className="mt-1 text-sm font-semibold">
+            {getStatusLabel(transfer.status)}
+          </dd>
+        </div>
+        {step === "verification-review" ? (
           <div>
             <dt className="text-xs font-medium text-muted-foreground">
-              Conta demonstrativa
+              Classificação de risco
             </dt>
-            <dd className="mt-1 text-sm font-semibold">
-              Agência {recipient.conta.agencia} · Conta{" "}
-              {recipient.conta.numero}
+            <dd className="mt-1 text-sm font-semibold text-amber-800">
+              {riskClassification}
             </dd>
           </div>
         ) : null}
-        <div>
-          <dt className="text-xs font-medium text-muted-foreground">
-            Solicitação
-          </dt>
-          <dd className="mt-1 text-sm font-semibold">
-            {formatDateTime(transfer.dataHoraSolicitacao)}
-          </dd>
-        </div>
       </dl>
 
       <p className="mt-4 rounded-2xl border border-primary/15 bg-primary/5 p-3.5 text-xs leading-5 text-muted-foreground">
-        Nenhum saldo real será movimentado e o horário de proteção não altera
-        esta decisão demonstrativa.
+        Nenhum saldo real será movimentado.
       </p>
 
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onClose}
-          className="min-h-11 w-full sm:w-auto"
-        >
-          Voltar para revisão
-        </Button>
-        <Button
-          type="button"
-          onClick={onConfirm}
-          className="min-h-11 w-full sm:w-auto"
-        >
-          <Check aria-hidden="true" />
-          Confirmar e concluir
-        </Button>
+        {step === "verification-review" ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Voltar para análise
+            </Button>
+            <Button
+              type="button"
+              onClick={onApproveVerification}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Aprovar verificação e continuar
+            </Button>
+          </>
+        ) : null}
+
+        {step === "final-confirmation" ? (
+          <>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={onRequestCancel}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Cancelar Pix
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Voltar
+            </Button>
+            <Button
+              type="button"
+              onClick={onConfirmPix}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Confirmar Pix
+            </Button>
+          </>
+        ) : null}
+
+        {isCancelStep ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancelBack}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Voltar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={onConfirmCancel}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Confirmar cancelamento
+            </Button>
+          </>
+        ) : null}
+
+        {isSuccessStep ? (
+          <Button
+            type="button"
+            onClick={onClose}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Fechar
+          </Button>
+        ) : null}
       </div>
     </SecurityDialog>
   );
