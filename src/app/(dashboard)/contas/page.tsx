@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Contact, Mail, Phone, WalletCards } from "lucide-react";
+import { Contact, Mail, Phone } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { AccountDetails } from "@/features/accounts/AccountDetails";
 import { AccountBalanceCard } from "@/features/accounts/AccountBalanceCard";
 import { accountMockData, type PixKeyType } from "@/mocks/accountMockData";
 
@@ -9,23 +10,6 @@ const pixKeyIcons: Record<PixKeyType, LucideIcon> = {
   "E-mail": Mail,
   Celular: Phone,
 };
-
-const accountFields = [
-  { label: "Titular", value: accountMockData.customer.nomeCompleto },
-  { label: "Instituição", value: accountMockData.demonstration.institution },
-  { label: "Agência", value: accountMockData.demonstration.agency },
-  { label: "Conta", value: accountMockData.account.numeroConta },
-  { label: "Tipo", value: accountMockData.account.tipo },
-  { label: "Status", value: accountMockData.account.status },
-  {
-    label: "Data de abertura",
-    value: accountMockData.account.dataCriacao
-      .slice(0, 10)
-      .split("-")
-      .reverse()
-      .join("/"),
-  },
-];
 
 export default function ContasPage() {
   return (
@@ -48,39 +32,7 @@ export default function ContasPage() {
       <AccountBalanceCard />
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <section
-          aria-labelledby="account-details-title"
-          className="rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-7"
-        >
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <WalletCards aria-hidden="true" className="size-5" />
-            </span>
-            <h2
-              id="account-details-title"
-              className="text-lg font-semibold tracking-tight"
-            >
-              Dados da conta
-            </h2>
-          </div>
-
-          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5">
-            {accountFields.map(({ label, value }) => (
-              <div key={label} className="min-w-0">
-                <dt className="text-xs font-medium text-muted-foreground">
-                  {label}
-                </dt>
-                <dd
-                  className={`mt-1 break-words text-sm font-semibold ${
-                    label === "Status" ? "text-emerald-700" : "text-foreground"
-                  }`}
-                >
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <AccountDetails />
 
         <section
           aria-labelledby="pix-keys-title"
@@ -95,7 +47,7 @@ export default function ContasPage() {
                 Minhas chaves Pix
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Use qualquer uma delas para receber.
+                Chaves de demonstração; não consultadas na API.
               </p>
             </div>
           </div>
