@@ -1,4 +1,8 @@
-export type StatusPix = "AGUARDANDO_CONFIRMACAO" | "CONCLUIDA";
+export type StatusPix =
+  | "AGUARDANDO_VERIFICACAO"
+  | "AGUARDANDO_CONFIRMACAO"
+  | "CONCLUIDA"
+  | "CANCELADA";
 
 export interface TransacaoPix {
   id: string;
@@ -11,7 +15,7 @@ export interface TransacaoPix {
   dataHoraConfirmacao: string | null;
 }
 
-type PixKeyType = "CPF" | "E-MAIL" | "TELEFONE";
+export type PixKeyType = "CPF" | "E-MAIL" | "TELEFONE";
 
 type PixRecipientKey = {
   tipo: PixKeyType;
@@ -69,10 +73,10 @@ function getPixKeyType(value: string): PixKeyType | null {
   return null;
 }
 
-export function findPixRecipientByKey(value: string) {
+export function findPixRecipientByKey(value: string, expectedType?: PixKeyType) {
   const type = getPixKeyType(value);
 
-  if (!type) {
+  if (!type || (expectedType && type !== expectedType)) {
     return null;
   }
 
@@ -169,7 +173,7 @@ const recentTransferMocks: PixRecentTransferMock[] = [
     contaOrigem: "conta-demo-origem",
     contaDestino: "conta-demo-ana",
     valor: 1250,
-    descricao: "Transferência demonstrativa",
+    descricao: "Transferência",
     status: "AGUARDANDO_CONFIRMACAO",
     destinatarioNome: "Ana Beatriz Lima",
     direcao: "ENVIADO",

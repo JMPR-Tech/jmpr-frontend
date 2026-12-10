@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { SecurityCenter } from "@/features/security/SecurityCenter";
-import { createPixRecentTransfers } from "@/mocks/pixMockData";
+import { createPixRecentTransfers, pixMockData } from "@/mocks/pixMockData";
 import { createSecurityAlertMocks } from "@/mocks/securityMockData";
 
 export default function SegurancaPage() {
@@ -22,9 +22,17 @@ async function CurrentSecurityCenter() {
   await connection();
 
   const recentTransfers = createPixRecentTransfers();
-  const pendingTransfers = recentTransfers.filter(
-    (transfer) => transfer.status === "AGUARDANDO_CONFIRMACAO",
-  );
+  const pendingTransfers = recentTransfers
+    .filter(
+      (transfer) =>
+        transfer.status === "AGUARDANDO_CONFIRMACAO" &&
+        transfer.valor >= pixMockData.risk.highRiskAmountThreshold,
+    )
+    .map((transfer) => ({
+      ...transfer,
+      status: "AGUARDANDO_VERIFICACAO" as const,
+      dataHoraConfirmacao: null,
+    }));
   const initialAlerts = createSecurityAlertMocks(
     new Date(),
     pendingTransfers,

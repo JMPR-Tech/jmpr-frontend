@@ -11,17 +11,14 @@ import {
 import { securityMockData } from "@/mocks/securityMockData";
 
 export type ProtectionSchedulePreference = {
-  enabled: boolean;
   startTime: string;
   endTime: string;
-  selectedDays: number[];
 };
 
 type PreferencesContextValue = {
-  protectionEnabled: boolean;
-  setProtectionEnabled: Dispatch<SetStateAction<boolean>>;
+  modoProtecaoAtivo: boolean;
+  setModoProtecaoAtivo: Dispatch<SetStateAction<boolean>>;
   pixPauseEnabled: boolean;
-  setPixPauseEnabled: Dispatch<SetStateAction<boolean>>;
   protectionSchedule: ProtectionSchedulePreference;
   setProtectionSchedule: Dispatch<
     SetStateAction<ProtectionSchedulePreference>
@@ -33,26 +30,19 @@ type PreferencesContextValue = {
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
-  const [protectionEnabled, setProtectionEnabled] = useState(
-    securityMockData.protectionEnabled,
-  );
-  const [pixPauseEnabled, setPixPauseEnabled] = useState(
-    securityMockData.pixPauseEnabled,
+  const [modoProtecaoAtivo, setModoProtecaoAtivo] = useState(
+    securityMockData.modoProtecaoAtivo,
   );
   const [protectionSchedule, setProtectionSchedule] =
-    useState<ProtectionSchedulePreference>(() => ({
-      ...securityMockData.schedule,
-      selectedDays: [...securityMockData.schedule.selectedDays],
-    }));
+    useState<ProtectionSchedulePreference>(securityMockData.schedule);
   const [hideBalances, setHideBalances] = useState(false);
 
   return (
     <PreferencesContext.Provider
       value={{
-        protectionEnabled,
-        setProtectionEnabled,
-        pixPauseEnabled,
-        setPixPauseEnabled,
+        modoProtecaoAtivo,
+        setModoProtecaoAtivo,
+        pixPauseEnabled: modoProtecaoAtivo,
         protectionSchedule,
         setProtectionSchedule,
         hideBalances,

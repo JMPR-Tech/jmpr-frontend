@@ -186,7 +186,7 @@ export function LoginForm() {
             type="button"
             onClick={() => {
               setNotice(
-                "A recuperação de senha ainda não está disponível nesta demonstração.",
+                "A senha será enviada no seu e-mail.",
               );
             }}
             className="min-h-8 text-left text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

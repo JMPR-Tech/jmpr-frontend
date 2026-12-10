@@ -1,8 +1,15 @@
 import type { PixRecentTransfer } from "@/mocks/pixMockData";
 
 export type SecurityAlertStatus = "PENDENTE" | "RESOLVIDO";
-export type SecurityAlertType = "PIX_PAUSE" | "DEVICE" | "CANCELLED_TRANSFER";
-export type SecurityResolution = "CANCELADA" | "CONCLUIDA" | null;
+export type SecurityAlertType =
+  | "PIX_PAUSE"
+  | "PIX_CONFIRMED"
+  | "CANCELLED_TRANSFER";
+export type SecurityResolution =
+  | "AGUARDANDO_CONFIRMACAO"
+  | "CANCELADA"
+  | "CONCLUIDA"
+  | null;
 
 export interface SecurityAlertMock {
   id: string;
@@ -27,10 +34,7 @@ type SecurityGuidanceItem = {
   description: string;
 };
 
-type RelatedPendingTransfer = Pick<
-  PixRecentTransfer,
-  "id" | "dataHoraSolicitacao"
->;
+type RelatedPendingTransfer = Pick<PixRecentTransfer, "id" | "dataHoraSolicitacao">;
 
 function dateDaysAgo(referenceDate: Date, daysAgo: number, hour: number) {
   const date = new Date(referenceDate);
@@ -39,24 +43,12 @@ function dateDaysAgo(referenceDate: Date, daysAgo: number, hour: number) {
   return date.toISOString();
 }
 
-const pauseReasons: Record<string, string[]> = {
-  "pix-recente-03": [
-    "Primeira transferência demonstrativa para este destinatário.",
-    "Valor acima do padrão habitual da demonstração.",
-    "Chave Pix cadastrada recentemente no cenário fictício.",
-  ],
-};
-
 export const securityMockData = {
-  protectionEnabled: true,
-  pixPauseEnabled: true,
+  modoProtecaoAtivo: true,
   schedule: {
-    enabled: true,
     startTime: "22:00",
     endTime: "06:00",
-    selectedDays: [1, 2, 3, 4, 5],
   },
-  pauseReasons,
   guidance: [
     {
       id: "urgency",
@@ -92,22 +84,11 @@ export function createSecurityAlertMocks(
   const pendingTransfer = pendingTransfers[0];
   const alerts: SecurityAlertMock[] = [
     {
-      id: "alerta-dispositivo-01",
-      type: "DEVICE",
-      title: "Novo dispositivo reconhecido",
-      description:
-        "Registro fictício para demonstração. Esta tela não reconheceu nem conectou um dispositivo real.",
-      dataHora: dateDaysAgo(referenceDate, 2, 14),
-      status: "RESOLVIDO",
-      transactionId: null,
-      resolution: null,
-    },
-    {
       id: "alerta-pix-cancelado-01",
       type: "CANCELLED_TRANSFER",
-      title: "Exemplo: Pix cancelado após alerta",
+      title: "Pix cancelado após alerta",
       description:
-        "Exemplo fictício de uma solicitação cancelada durante a revisão. Nenhum saldo foi movimentado.",
+        "A solicitação foi cancelada durante a revisão local e nenhum saldo foi movimentado.",
       dataHora: dateDaysAgo(referenceDate, 5, 11),
       status: "RESOLVIDO",
       transactionId: null,
@@ -121,7 +102,7 @@ export function createSecurityAlertMocks(
       type: "PIX_PAUSE",
       title: "Pix pausado para verificação",
       description:
-        "Transferência demonstrativa aguardando revisão. Confira os dados e escolha cancelar ou prosseguir para confirmação.",
+        "Pix de alto risco aguardando verificação. Nenhuma confirmação ou movimentação de saldo ocorreu.",
       dataHora: pendingTransfer.dataHoraSolicitacao,
       status: "PENDENTE",
       transactionId: pendingTransfer.id,

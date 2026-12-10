@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  BadgeCheck,
-  CirclePause,
-  Eye,
-  ShieldCheck,
-} from "lucide-react";
+import { BadgeCheck, CirclePause, Eye, ShieldCheck } from "lucide-react";
 import { SecurityToggle } from "@/features/security/SecurityToggle";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
 
@@ -14,34 +9,32 @@ const pauseSteps = [
     icon: Eye,
     title: "Analisamos cada Pix",
     description:
-      "Destinatário, valor e contexto são considerados na análise demonstrativa.",
+      "Destinatário, valor e contexto são considerados na análise.",
   },
   {
     icon: CirclePause,
     title: "Pausamos se houver alto risco",
     description:
-      "Com Pix com Pausa ativo, a transferência aguarda verificação e o valor não sai da conta.",
+      "Com o Modo de proteção ativo, a transferência aguarda verificação antes da confirmação.",
   },
   {
     icon: BadgeCheck,
     title: "Você decide",
     description:
-      "Analise o motivo do alerta e decida cancelar ou prosseguir para confirmação.",
+      "Confira os dados e decida se deseja aprovar a verificação ou cancelar o Pix.",
   },
 ];
 
 export function ProtectionSettings() {
   const {
-    protectionEnabled,
-    setProtectionEnabled,
-    pixPauseEnabled,
-    setPixPauseEnabled,
+    modoProtecaoAtivo,
+    setModoProtecaoAtivo,
   } = usePreferences();
 
   return (
     <div className="space-y-5">
       <section
-        aria-labelledby="transaction-protection-title"
+        aria-labelledby="protection-mode-title"
         className="rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-7"
       >
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -51,28 +44,30 @@ export function ProtectionSettings() {
             </span>
             <div className="min-w-0">
               <h2
-                id="transaction-protection-title"
+                id="protection-mode-title"
                 className="text-lg font-semibold tracking-tight"
               >
-                Proteção de Transações
+                Modo de proteção
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Análise inteligente de risco demonstrativa.
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                {modoProtecaoAtivo
+                  ? "Análise de risco sempre ativa."
+                  : "Ative o modo de proteção para adicionar uma camada extra de segurança às suas transações."}
               </p>
               <p className="mt-2 text-xs font-medium text-primary">
-                {protectionEnabled
-                  ? "Ativa nesta demonstração"
-                  : "Desativada nesta demonstração"}
+                {modoProtecaoAtivo
+                  ? "Ativo"
+                  : "Desativado"}
               </p>
             </div>
           </div>
           <div className="sm:min-w-64">
             <SecurityToggle
-              id="transaction-protection-toggle"
-              label="Proteção de Transações"
-              description="Controle local, sem serviço conectado."
-              checked={protectionEnabled}
-              onChange={setProtectionEnabled}
+              id="protection-mode-toggle"
+              label="Modo de proteção"
+              description="Personalize o controle de segurança"
+              checked={modoProtecaoAtivo}
+              onChange={setModoProtecaoAtivo}
             />
           </div>
         </div>
@@ -82,38 +77,23 @@ export function ProtectionSettings() {
         aria-labelledby="pix-pause-title"
         className="rounded-3xl border border-[#d9d08a] bg-[#e8de88]/20 p-5 shadow-sm sm:p-7"
       >
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/80 text-[#716715]">
-              <CirclePause aria-hidden="true" className="size-6" />
-            </span>
-            <div>
-              <h2
-                id="pix-pause-title"
-                className="text-lg font-semibold tracking-tight"
-              >
-                Pix com Pausa
-              </h2>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-                {pixPauseEnabled
-                  ? "Quando uma transação apresenta alto risco, ela aguarda sua verificação antes de ser concluída."
-                  : "Pix com Pausa está desativado; a demonstração não aplica espera adicional a transferências de alto risco."}
-              </p>
-              <p className="mt-2 text-xs font-medium text-[#716715]">
-                {pixPauseEnabled
-                  ? "Ativo nesta demonstração"
-                  : "Desativado nesta demonstração"}
-              </p>
-            </div>
-          </div>
-          <div className="sm:min-w-64">
-            <SecurityToggle
-              id="pix-pause-toggle"
-              label="Pix com Pausa"
-              description="Independente da Proteção de Transações."
-              checked={pixPauseEnabled}
-              onChange={setPixPauseEnabled}
-            />
+        <div className="flex items-start gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/80 text-[#716715]">
+            <CirclePause aria-hidden="true" className="size-6" />
+          </span>
+          <div className="min-w-0">
+            <h2
+              id="pix-pause-title"
+              className="text-lg font-semibold tracking-tight"
+            >
+              Pix com Pausa
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+              Quando uma operação apresenta alto risco, ela aguarda verificação
+              antes da confirmação final. O Pix com Pausa é um recurso do
+              sistema associado ao Modo de proteção, não uma configuração
+              independente.
+            </p>
           </div>
         </div>
 
@@ -138,11 +118,6 @@ export function ProtectionSettings() {
             </li>
           ))}
         </ul>
-
-        <p className="mt-4 text-xs leading-5 text-muted-foreground">
-          Recurso ilustrativo, sem análise real de fraude ou conexão com o
-          backend. Nenhum saldo é movimentado nesta tela.
-        </p>
       </section>
     </div>
   );

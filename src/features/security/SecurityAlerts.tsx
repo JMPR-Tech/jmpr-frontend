@@ -2,7 +2,6 @@ import {
   BellRing,
   CircleCheck,
   CirclePause,
-  MonitorCheck,
 } from "lucide-react";
 import { formatDateTime } from "@/features/pix/pixFormatting";
 import type {
@@ -17,7 +16,7 @@ type SecurityAlertsProps = {
 
 const alertIcons = {
   PIX_PAUSE: CirclePause,
-  DEVICE: MonitorCheck,
+  PIX_CONFIRMED: CircleCheck,
   CANCELLED_TRANSFER: CircleCheck,
 } satisfies Record<SecurityAlertType, typeof BellRing>;
 
@@ -27,11 +26,14 @@ const alertStatus = {
 } satisfies Record<SecurityAlertMock["status"], string>;
 
 function getAlertDescription(alert: SecurityAlertMock) {
+  if (alert.resolution === "AGUARDANDO_CONFIRMACAO") {
+    return "Aguardando confirmação";
+  }
   if (alert.resolution === "CANCELADA") {
-    return "Ação local: cancelada";
+    return "Cancelada";
   }
   if (alert.resolution === "CONCLUIDA") {
-    return "Ação local: concluída";
+    return "Concluída";
   }
   return alertStatus[alert.status];
 }
@@ -44,10 +46,10 @@ export function SecurityAlerts({ alerts, onView }: SecurityAlertsProps) {
           id="security-alerts-title"
           className="text-lg font-semibold tracking-tight"
         >
-          Histórico de alertas
+          Histórico de atividades de segurança
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Registros fictícios e atualizações desta sessão.
+          Registros de operações e eventos de proteção.
         </p>
       </div>
 
@@ -104,7 +106,7 @@ export function SecurityAlerts({ alerts, onView }: SecurityAlertsProps) {
         </ul>
       ) : (
         <p className="mt-3 rounded-2xl border border-dashed border-border bg-white p-5 text-sm text-muted-foreground">
-          Nenhum alerta registrado nesta demonstração.
+          Nenhum alerta registrado.
         </p>
       )}
     </section>
