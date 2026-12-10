@@ -49,7 +49,7 @@ export function SecurityAlerts({ alerts, onView }: SecurityAlertsProps) {
           Histórico de atividades de segurança
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Registros de operações e eventos de proteção.
+          Histórico demonstrativo; estes registros não são consultados na API.
         </p>
       </div>
 

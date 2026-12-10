@@ -1,338 +1,363 @@
 "use client";
 
-import {
-  useCallback,
-  useMemo,
-  useReducer,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useCustomerAccount } from "@/components/accounts/CustomerAccountProvider";
 import { PendingVerifications } from "@/features/security/PendingVerifications";
 import {
   PixConfirmationDialog,
   type PixConfirmationStep,
 } from "@/features/security/PixConfirmationDialog";
+import { PixProtectionWarnings } from "@/features/security/PixProtectionWarnings";
 import { ProtectionStatusSummary } from "@/features/security/ProtectionStatusSummary";
 import { SecurityAlertDetailsModal } from "@/features/security/SecurityAlertDetailsModal";
 import { SecurityAlerts } from "@/features/security/SecurityAlerts";
 import { SecurityGuidance } from "@/features/security/SecurityGuidance";
 import {
-  pixMockData,
-  type PixRecentTransfer,
-  type StatusPix,
-} from "@/mocks/pixMockData";
+  getCurrentPixOperations,
+  removeCurrentPixOperation,
+  saveCurrentPixOperation,
+} from "@/lib/currentPixOperations";
+import { ApiError, getApiErrorMessage } from "@/lib/api";
 import {
-  getLocalPixTransfersSnapshot,
-  getServerPixTransfersSnapshot,
-  mergePixTransfers,
-  saveLocalPixTransfer,
-  subscribeToLocalPixTransfers,
-} from "@/features/pix/pixLocalTransfers";
+  cancelarPix,
+  confirmarPix,
+  verificarPix,
+} from "@/services/pixService";
 import type {
-  SecurityAlertMock,
-  SecurityResolution,
-} from "@/mocks/securityMockData";
+  PixResponseDTO,
+  StatusPix,
+} from "@/types/pix";
+import type { SecurityAlertMock } from "@/mocks/securityMockData";
 
 type SecurityCenterProps = {
-  initialPendingTransfers: PixRecentTransfer[];
   initialAlerts: SecurityAlertMock[];
 };
 
-type SecurityCenterState = {
-  transfers: PixRecentTransfer[];
-  alerts: SecurityAlertMock[];
+type SessionPix = PixResponseDTO & {
+  id: string;
+  contaOrigemId: string;
+  status: StatusPix;
 };
-
-type SecurityCenterAction =
-  {
-    type: "transition-pix";
-    transferId: string;
-    nextStatus: Exclude<StatusPix, "AGUARDANDO_VERIFICACAO">;
-    updatedAt: string;
-  };
 
 type ActivePixDialog = {
   transferId: string;
   step: PixConfirmationStep;
 };
 
-const allowedPixTransitions: Record<StatusPix, readonly StatusPix[]> = {
-  AGUARDANDO_VERIFICACAO: ["AGUARDANDO_CONFIRMACAO", "CANCELADA"],
-  AGUARDANDO_CONFIRMACAO: ["CONCLUIDA", "CANCELADA"],
-  CONCLUIDA: [],
-  CANCELADA: [],
+type SessionOperationsState = {
+  accountId: string | null;
+  operations: SessionPix[];
+  error: string;
 };
 
-function sortAlerts(alerts: SecurityAlertMock[]) {
-  return [...alerts].sort(
-    (first, second) =>
-      new Date(second.dataHora).getTime() -
-      new Date(first.dataHora).getTime(),
+const validStatuses: StatusPix[] = [
+  "AGUARDANDO_VERIFICACAO",
+  "AGUARDANDO_CONFIRMACAO",
+  "CONCLUIDA",
+  "CANCELADA",
+];
+
+function isValidStatus(status: unknown): status is StatusPix {
+  return validStatuses.some((validStatus) => validStatus === status);
+}
+
+function isSessionPix(operation: PixResponseDTO): operation is SessionPix {
+  return (
+    typeof operation.id === "string" &&
+    typeof operation.contaOrigemId === "string" &&
+    isValidStatus(operation.status)
   );
 }
 
-function getUpdatedAlert(
-  transfer: PixRecentTransfer,
-  status: Exclude<StatusPix, "AGUARDANDO_VERIFICACAO">,
-  updatedAt: string,
-): SecurityAlertMock {
-  const cancelled = status === "CANCELADA";
-  const completed = status === "CONCLUIDA";
-  const resolution: SecurityResolution = status;
-
-  return {
-    id: `alerta-${transfer.id}`,
-    type: cancelled
-      ? "CANCELLED_TRANSFER"
-      : completed
-        ? "PIX_CONFIRMED"
-        : "PIX_PAUSE",
-    title: cancelled
-      ? "Pix cancelado"
-      : completed
-        ? "Pix concluído"
-        : "Pix aguardando confirmação",
-    description: cancelled
-      ? "O Pix foi cancelado. Nenhum saldo foi movimentado."
-      : completed
-        ? ""
-        : "",
-    dataHora: updatedAt,
-    status: "RESOLVIDO",
-    transactionId: transfer.id,
-    resolution,
-  };
-}
-
-function getTransferAlert(transfer: PixRecentTransfer): SecurityAlertMock {
-  if (transfer.status === "AGUARDANDO_VERIFICACAO") {
-    return {
-      id: `alerta-${transfer.id}`,
-      type: "PIX_PAUSE",
-      title: "Pix pausado para verificação",
-      description:
-        "Pix aguardando verificação. Nenhuma confirmação ou movimentação de saldo ocorreu.",
-      dataHora: transfer.dataHoraSolicitacao,
-      status: "PENDENTE",
-      transactionId: transfer.id,
-      resolution: null,
-    };
+function mergePixResponse(
+  response: PixResponseDTO,
+  current: SessionPix,
+  accountId: string,
+): SessionPix {
+  if (response.id !== current.id || !isValidStatus(response.status)) {
+    throw new ApiError("A API retornou um estado inválido para este Pix.");
   }
-
-  return getUpdatedAlert(
-    transfer,
-    transfer.status,
-    transfer.dataHoraConfirmacao ?? transfer.dataHoraSolicitacao,
-  );
-}
-
-function securityCenterReducer(
-  state: SecurityCenterState,
-  action: SecurityCenterAction,
-): SecurityCenterState {
-  const transfer = state.transfers.find(
-    (current) => current.id === action.transferId,
-  );
-
   if (
-    !transfer ||
-    !allowedPixTransitions[transfer.status].includes(action.nextStatus)
+    response.contaOrigemId &&
+    response.contaOrigemId.toLowerCase() !== accountId.toLowerCase()
   ) {
-    return state;
+    throw new ApiError("A API retornou um Pix de outra conta de origem.");
   }
 
-  const updatedTransfer: PixRecentTransfer = {
-    ...transfer,
-    status: action.nextStatus,
-    dataHoraConfirmacao:
-      action.nextStatus === "CONCLUIDA" ? action.updatedAt : null,
-  };
-  const updatedAlert = getUpdatedAlert(
-    updatedTransfer,
-    action.nextStatus,
-    action.updatedAt,
-  );
-  const hasMatchingAlert = state.alerts.some(
-    (alert) => alert.transactionId === transfer.id,
-  );
-
   return {
-    transfers: state.transfers.map((current) =>
-      current.id === transfer.id ? updatedTransfer : current,
-    ),
-    alerts: sortAlerts(
-      hasMatchingAlert
-        ? state.alerts.map((alert) =>
-            alert.transactionId === transfer.id ? updatedAlert : alert,
-          )
-        : [...state.alerts, updatedAlert],
-    ),
+    ...current,
+    ...response,
+    id: current.id,
+    contaOrigemId: response.contaOrigemId ?? current.contaOrigemId,
+    status: response.status,
   };
 }
 
-export function SecurityCenter({
-  initialPendingTransfers,
-  initialAlerts,
-}: SecurityCenterProps) {
-  const [state, dispatch] = useReducer(securityCenterReducer, {
-    transfers: initialPendingTransfers,
-    alerts: initialAlerts,
-  });
-  const storedTransfers = useSyncExternalStore(
-    subscribeToLocalPixTransfers,
-    getLocalPixTransfersSnapshot,
-    getServerPixTransfersSnapshot,
-  );
-  const localSecurityTransfers = useMemo(
-    () =>
-      storedTransfers.filter(
-        (transfer) =>
-          transfer.valor >= pixMockData.risk.highRiskAmountThreshold,
-      ),
-    [storedTransfers],
-  );
-  const transfers = useMemo(
-    () => mergePixTransfers(state.transfers, localSecurityTransfers),
-    [state.transfers, localSecurityTransfers],
-  );
-  const alerts = useMemo(
-    () =>
-      sortAlerts([
-        ...state.alerts.filter(
-          (alert) =>
-            !localSecurityTransfers.some(
-              (transfer) => transfer.id === alert.transactionId,
-            ),
-        ),
-        ...localSecurityTransfers.map(getTransferAlert),
-      ]),
-    [state.alerts, localSecurityTransfers],
-  );
-  const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
+function getActionError(error: unknown) {
+  return getApiErrorMessage(error);
+}
+
+export function SecurityCenter({ initialAlerts }: SecurityCenterProps) {
+  const { account, accountError, accountStatus } = useCustomerAccount();
+  const [sessionOperations, setSessionOperations] =
+    useState<SessionOperationsState>({
+      accountId: null,
+      operations: [],
+      error: "",
+    });
   const [activePixDialog, setActivePixDialog] =
     useState<ActivePixDialog | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [isWorking, setIsWorking] = useState(false);
+  const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
+  const operationInProgress = useRef(false);
 
-  const verificationTransfers = transfers.filter(
-    (transfer) => transfer.status === "AGUARDANDO_VERIFICACAO",
+  useEffect(() => {
+    if (accountStatus === "loading") {
+      return;
+    }
+
+    if (accountStatus !== "ready" || !account?.id) {
+      return;
+    }
+
+    let active = true;
+    const accountId = account.id;
+    void Promise.resolve().then(() => {
+      try {
+        const currentOperations = getCurrentPixOperations()
+          .filter(
+            (operation) =>
+              operation.accountId.toLowerCase() ===
+              accountId.toLowerCase(),
+          );
+        const accountOperations = currentOperations
+          .map(({ accountId: sourceAccountId, pix }) => ({
+            ...pix,
+            contaOrigemId: pix.contaOrigemId ?? sourceAccountId,
+          }))
+          .filter(isSessionPix);
+        if (active) {
+          setSessionOperations({
+            accountId,
+            operations: accountOperations,
+            error: "",
+          });
+        }
+      } catch {
+        if (active) {
+          setSessionOperations({
+            accountId,
+            operations: [],
+            error:
+              "Não foi possível carregar os Pix desta aba. A API não oferece uma consulta geral de pendências.",
+          });
+        }
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [account?.id, accountStatus]);
+
+  const operations =
+    accountStatus === "ready" &&
+    account?.id &&
+    sessionOperations.accountId?.toLowerCase() === account.id.toLowerCase()
+      ? sessionOperations.operations
+      : [];
+  const operationsError =
+    account?.id &&
+    sessionOperations.accountId?.toLowerCase() === account.id.toLowerCase()
+      ? sessionOperations.error
+      : "";
+  const verificationTransfers = operations.filter(
+    (operation) => operation.status === "AGUARDANDO_VERIFICACAO",
   );
-  const confirmationTransfers = transfers.filter(
-    (transfer) => transfer.status === "AGUARDANDO_CONFIRMACAO",
+  const confirmationTransfers = operations.filter(
+    (operation) => operation.status === "AGUARDANDO_CONFIRMACAO",
   );
-  const selectedAlert =
-    alerts.find((alert) => alert.id === selectedAlertId) ?? null;
-  const selectedAlertTransfer = selectedAlert?.transactionId
-    ? transfers.find(
-        (transfer) => transfer.id === selectedAlert.transactionId,
-      ) ?? null
-    : null;
   const selectedTransfer = activePixDialog
-    ? transfers.find(
-        (transfer) => transfer.id === activePixDialog.transferId,
+    ? operations.find(
+        (operation) => operation.id === activePixDialog.transferId,
       ) ?? null
     : null;
-
-  const closeAlertDialog = useCallback(() => {
-    setSelectedAlertId(null);
-  }, [setSelectedAlertId]);
+  const selectedAlert =
+    initialAlerts.find((alert) => alert.id === selectedAlertId) ?? null;
 
   const closePixDialog = useCallback(() => {
-    setActivePixDialog(null);
-  }, [setActivePixDialog]);
+    if (!operationInProgress.current) {
+      setActivePixDialog(null);
+      setActionError(null);
+    }
+  }, []);
 
-  const transitionTransfer = useCallback(
-    (
-      transferId: string,
-      nextStatus: Exclude<StatusPix, "AGUARDANDO_VERIFICACAO">,
-    ) => {
-      const currentTransfer = transfers.find(
-        (transfer) => transfer.id === transferId,
-      );
+  function persistUpdatedOperation(operation: SessionPix) {
+    setSessionOperations((current) => ({
+      ...current,
+      operations: current.operations.map((item) =>
+        item.id === operation.id ? operation : item,
+      ),
+    }));
+
+    try {
       if (
-        !currentTransfer ||
-        !allowedPixTransitions[currentTransfer.status].includes(nextStatus)
+        operation.status === "AGUARDANDO_VERIFICACAO" ||
+        operation.status === "AGUARDANDO_CONFIRMACAO"
       ) {
-        return;
+        saveCurrentPixOperation(operation, operation.contaOrigemId);
+      } else {
+        removeCurrentPixOperation(operation.id);
       }
+    } catch {
+      setActionError(
+        "A API atualizou o Pix, mas não foi possível guardar o estado nesta aba.",
+      );
+    }
+  }
 
-      const updatedAt = new Date().toISOString();
-      saveLocalPixTransfer({
-        ...currentTransfer,
-        status: nextStatus,
-        dataHoraConfirmacao:
-          nextStatus === "CONCLUIDA" ? updatedAt : null,
+  async function runVerificationDecision(decision: "APROVAR" | "CANCELAR") {
+    if (
+      !selectedTransfer ||
+      selectedTransfer.status !== "AGUARDANDO_VERIFICACAO" ||
+      !account?.id ||
+      operationInProgress.current
+    ) {
+      return;
+    }
+
+    operationInProgress.current = true;
+    setIsWorking(true);
+    setActionError(null);
+    try {
+      const response = await verificarPix(selectedTransfer.id, {
+        decisao: decision,
       });
-      dispatch({
-        type: "transition-pix",
-        transferId,
-        nextStatus,
-        updatedAt,
-      });
-    },
-    [transfers],
-  );
+      const updated = mergePixResponse(response, selectedTransfer, account.id);
+      persistUpdatedOperation(updated);
 
-  const approveVerification = useCallback(() => {
+      if (decision === "APROVAR") {
+        if (updated.status === "AGUARDANDO_CONFIRMACAO") {
+          setActivePixDialog({
+            transferId: updated.id,
+            step: "final-confirmation",
+          });
+        } else if (updated.status === "CANCELADA") {
+          setActivePixDialog({ transferId: updated.id, step: "success" });
+        } else {
+          setActionError(
+            `A API retornou o status "${updated.status}" após a verificação. Esta etapa não conclui o Pix; siga apenas o fluxo de confirmação final.`,
+          );
+        }
+      } else if (updated.status === "CANCELADA") {
+        setActivePixDialog({ transferId: updated.id, step: "success" });
+      } else {
+        setActionError(
+          `A API não confirmou a reprovação. Status atual: ${updated.status}.`,
+        );
+      }
+    } catch (error: unknown) {
+      setActionError(getActionError(error));
+    } finally {
+      operationInProgress.current = false;
+      setIsWorking(false);
+    }
+  }
+
+  async function confirmPix() {
     if (
       !selectedTransfer ||
-      selectedTransfer.status !== "AGUARDANDO_VERIFICACAO"
+      selectedTransfer.status !== "AGUARDANDO_CONFIRMACAO" ||
+      !account?.id ||
+      operationInProgress.current
     ) {
       return;
     }
 
-    transitionTransfer(selectedTransfer.id, "AGUARDANDO_CONFIRMACAO");
-    setActivePixDialog({
-      transferId: selectedTransfer.id,
-      step: "final-confirmation",
-    });
-  }, [selectedTransfer, setActivePixDialog, transitionTransfer]);
+    operationInProgress.current = true;
+    setIsWorking(true);
+    setActionError(null);
+    try {
+      const response = await confirmarPix(selectedTransfer.id);
+      const updated = mergePixResponse(response, selectedTransfer, account.id);
+      persistUpdatedOperation(updated);
 
-  const confirmPix = useCallback(() => {
+      if (updated.status === "CONCLUIDA" || updated.status === "CANCELADA") {
+        setActivePixDialog({ transferId: updated.id, step: "success" });
+      } else if (updated.status === "AGUARDANDO_VERIFICACAO") {
+        setActivePixDialog({
+          transferId: updated.id,
+          step: "verification-review",
+        });
+        setActionError(
+          "A API retornou o Pix para verificação. A confirmação final não foi concluída.",
+        );
+      } else {
+        setActionError(
+          `A API ainda informa "${updated.status}". O Pix não foi apresentado como concluído.`,
+        );
+      }
+    } catch (error: unknown) {
+      setActionError(getActionError(error));
+    } finally {
+      operationInProgress.current = false;
+      setIsWorking(false);
+    }
+  }
+
+  async function cancelPix() {
     if (
       !selectedTransfer ||
-      selectedTransfer.status !== "AGUARDANDO_CONFIRMACAO"
+      ![
+        "AGUARDANDO_VERIFICACAO",
+        "AGUARDANDO_CONFIRMACAO",
+      ].includes(selectedTransfer.status) ||
+      !account?.id ||
+      operationInProgress.current
     ) {
       return;
     }
 
-    transitionTransfer(selectedTransfer.id, "CONCLUIDA");
-    setActivePixDialog({
-      transferId: selectedTransfer.id,
-      step: "success",
-    });
-  }, [selectedTransfer, setActivePixDialog, transitionTransfer]);
+    operationInProgress.current = true;
+    setIsWorking(true);
+    setActionError(null);
+    try {
+      const response = await cancelarPix(selectedTransfer.id);
+      const updated = mergePixResponse(response, selectedTransfer, account.id);
+      persistUpdatedOperation(updated);
 
-  const confirmCancellation = useCallback(() => {
-    if (
-      !selectedTransfer ||
-      !["AGUARDANDO_VERIFICACAO", "AGUARDANDO_CONFIRMACAO"].includes(
-        selectedTransfer.status,
-      )
-    ) {
+      if (updated.status === "CANCELADA" || updated.status === "CONCLUIDA") {
+        setActivePixDialog({ transferId: updated.id, step: "success" });
+      } else {
+        setActionError(
+          `A API não confirmou o cancelamento. Status atual: ${updated.status}.`,
+        );
+      }
+    } catch (error: unknown) {
+      setActionError(getActionError(error));
+    } finally {
+      operationInProgress.current = false;
+      setIsWorking(false);
+    }
+  }
+
+  function openCancelDialog(transfer: PixResponseDTO) {
+    if (!isSessionPix(transfer)) {
       return;
     }
 
-    transitionTransfer(selectedTransfer.id, "CANCELADA");
+    setActionError(null);
     setActivePixDialog({
-      transferId: selectedTransfer.id,
-      step: "success",
-    });
-  }, [selectedTransfer, setActivePixDialog, transitionTransfer]);
-
-  const requestCancellation = useCallback(() => {
-    if (!selectedTransfer) {
-      return;
-    }
-
-    setActivePixDialog({
-      transferId: selectedTransfer.id,
+      transferId: transfer.id,
       step:
-        selectedTransfer.status === "AGUARDANDO_CONFIRMACAO"
+        transfer.status === "AGUARDANDO_CONFIRMACAO"
           ? "cancel-confirmation"
           : "cancel-verification",
     });
-  }, [selectedTransfer, setActivePixDialog]);
+  }
 
-  const returnFromCancellation = useCallback(() => {
+  function cancelBack() {
     if (
       activePixDialog?.step === "cancel-confirmation" &&
       selectedTransfer?.status === "AGUARDANDO_CONFIRMACAO"
@@ -341,11 +366,36 @@ export function SecurityCenter({
         transferId: selectedTransfer.id,
         step: "final-confirmation",
       });
+      setActionError(null);
       return;
     }
 
-    setActivePixDialog(null);
-  }, [activePixDialog, selectedTransfer, setActivePixDialog]);
+    if (
+      activePixDialog?.step === "cancel-verification" &&
+      selectedTransfer?.status === "AGUARDANDO_VERIFICACAO"
+    ) {
+      setActivePixDialog({
+        transferId: selectedTransfer.id,
+        step: "verification-review",
+      });
+      setActionError(null);
+      return;
+    }
+
+    closePixDialog();
+  }
+
+  const openReview = useCallback((transfer: PixResponseDTO) => {
+    if (!isSessionPix(transfer)) {
+      return;
+    }
+
+    setActionError(null);
+    setActivePixDialog({
+      transferId: transfer.id,
+      step: "verification-review",
+    });
+  }, []);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 sm:space-y-8">
@@ -356,36 +406,38 @@ export function SecurityCenter({
       </section>
 
       <ProtectionStatusSummary />
+      {operationsError ? (
+        <p
+          role="alert"
+          className="rounded-2xl border border-destructive/20 bg-white p-4 text-sm text-destructive"
+        >
+          {operationsError}
+        </p>
+      ) : null}
       <PendingVerifications
         verificationTransfers={verificationTransfers}
         confirmationTransfers={confirmationTransfers}
-        onCancelVerification={(transfer) =>
-          setActivePixDialog({
-            transferId: transfer.id,
-            step: "cancel-verification",
-          })
-        }
-        onReviewVerification={(transfer) =>
-          setActivePixDialog({
-            transferId: transfer.id,
-            step: "verification-review",
-          })
-        }
-        onCancelConfirmation={(transfer) =>
-          setActivePixDialog({
-            transferId: transfer.id,
-            step: "cancel-confirmation",
-          })
-        }
-        onConfirmPix={(transfer) =>
+        isWorking={isWorking}
+        onCancelPix={openCancelDialog}
+        onReviewVerification={openReview}
+        onConfirmPix={(transfer) => {
+          if (!isSessionPix(transfer)) {
+            return;
+          }
+          setActionError(null);
           setActivePixDialog({
             transferId: transfer.id,
             step: "final-confirmation",
-          })
-        }
+          });
+        }}
+      />
+      <PixProtectionWarnings
+        account={account}
+        accountStatus={accountStatus}
+        accountError={accountError}
       />
       <SecurityAlerts
-        alerts={alerts}
+        alerts={initialAlerts}
         onView={(alert) => setSelectedAlertId(alert.id)}
       />
       <SecurityGuidance />
@@ -393,20 +445,32 @@ export function SecurityCenter({
       {selectedAlert ? (
         <SecurityAlertDetailsModal
           alert={selectedAlert}
-          transfer={selectedAlertTransfer}
-          onClose={closeAlertDialog}
+          transfer={null}
+          onClose={() => setSelectedAlertId(null)}
         />
       ) : null}
       {selectedTransfer && activePixDialog ? (
         <PixConfirmationDialog
           transfer={selectedTransfer}
           step={activePixDialog.step}
+          isWorking={isWorking}
+          error={actionError}
           onClose={closePixDialog}
-          onApproveVerification={approveVerification}
-          onConfirmPix={confirmPix}
-          onRequestCancel={requestCancellation}
-          onCancelBack={returnFromCancellation}
-          onConfirmCancel={confirmCancellation}
+          onApproveVerification={() =>
+            void runVerificationDecision("APROVAR")
+          }
+          onRejectVerification={() =>
+            void runVerificationDecision("CANCELAR")
+          }
+          onConfirmPix={() => void confirmPix()}
+          onRequestCancel={() =>
+            setActivePixDialog({
+              transferId: selectedTransfer.id,
+              step: "cancel-confirmation",
+            })
+          }
+          onCancelBack={cancelBack}
+          onConfirmCancel={() => void cancelPix()}
         />
       ) : null}
     </div>
