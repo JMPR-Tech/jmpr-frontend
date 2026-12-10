@@ -51,7 +51,7 @@ function toApiError(error: unknown): ApiError {
   }
   if (status === 404) {
     return new ApiError(
-      "O serviço de cadastro não foi encontrado. Tente novamente mais tarde.",
+      "O recurso solicitado não foi encontrado. Tente novamente mais tarde.",
       status,
     );
   }
@@ -68,7 +68,7 @@ function toApiError(error: unknown): ApiError {
   }
 
   return new ApiError(
-    "Não foi possível concluir o cadastro. Tente novamente.",
+    "Não foi possível concluir a solicitação. Tente novamente.",
     status,
   );
 }
@@ -76,7 +76,7 @@ function toApiError(error: unknown): ApiError {
 export function getApiErrorMessage(error: unknown) {
   return error instanceof ApiError
     ? error.message
-    : "Não foi possível concluir o cadastro. Tente novamente.";
+    : "Não foi possível concluir a solicitação. Tente novamente.";
 }
 
 export const apiClient = axios.create({
