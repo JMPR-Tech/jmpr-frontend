@@ -36,6 +36,7 @@ import {
   getServerPixTransfersSnapshot,
   subscribeToLocalPixTransfers,
 } from "@/features/pix/pixLocalTransfers";
+import { pixRiskSimulationEnabled } from "@/features/pix/pixRiskSimulation";
 
 const amountInputFormatter = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 2,
@@ -149,8 +150,12 @@ export function PixTransferFlow({
       (contact) => contact.id === selectedRecipientId,
     ) ?? null;
   const amount = parseAmount(amountValue);
-  const isHighRisk = amount >= pixMockData.risk.highRiskAmountThreshold;
-  const riskLabel = isHighRisk ? "Alto" : "Baixo";
+  const isHighRisk =
+    pixRiskSimulationEnabled ||
+    amount >= pixMockData.risk.highRiskAmountThreshold;
+  const riskLabel = isHighRisk
+    ? "Alto (simulação de demonstração)"
+    : "Baixo (simulação de demonstração)";
   const transaction = draftTransaction
     ? storedTransfers.find((transfer) => transfer.id === draftTransaction.id) ??
       draftTransaction
@@ -213,6 +218,8 @@ export function PixTransferFlow({
       status,
       dataHoraSolicitacao: requestedAt,
       dataHoraConfirmacao: null,
+      origem: "SIMULADA",
+      simulacaoAltoRisco: status === "AGUARDANDO_VERIFICACAO",
     };
 
     setTransaction(createdTransaction);
@@ -295,7 +302,8 @@ export function PixTransferFlow({
                 Pix protegido com análise de risco
               </h2>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                A análise é simulada localmente com os dados.
+                Esta análise é uma demonstração local e não representa uma
+                classificação real de um modelo de Machine Learning.
               </p>
             </div>
           </div>
@@ -521,15 +529,15 @@ export function PixTransferFlow({
       transaction?.status === "AGUARDANDO_CONFIRMACAO" &&
       recipient ? (
         <div>
-          <div className="rounded-2xl border border-primary/15 bg-surface/40 p-5">
-            <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-5">
+            <span className="flex size-11 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
               <ShieldCheck aria-hidden="true" className="size-5" />
             </span>
             <h2 className="mt-4 text-lg font-semibold tracking-tight">
               Resultado da análise de risco
             </h2>
-            <span className="mt-3 inline-flex rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
-              Risco baixo
+            <span className="mt-3 inline-flex rounded-full bg-destructive/10 px-3 py-1 text-sm font-semibold text-destructive">
+              Risco Alto
             </span>
             <dl className="mt-4 grid gap-3 sm:grid-cols-3">
               <div>
@@ -584,9 +592,11 @@ export function PixTransferFlow({
                 Aguardando verificação
               </h2>
               <p className="mt-1 text-sm leading-6">
-                O Pix está aguardando verificação. Nenhuma movimentação foi
-                realizada. Acesse a Central de Segurança para revisar a
-                operação.
+                Identificamos características que exigem uma verificação
+                adicional nesta transferência. Esta indicação é simulada para
+                demonstração e não representa uma classificação real do modelo.
+                O Pix foi pausado preventivamente: o dinheiro ainda não saiu da
+                conta. Acesse a Central de Segurança para revisar a operação.
               </p>
             </div>
           </div>
@@ -632,7 +642,9 @@ export function PixTransferFlow({
                 Confira e confirme a transferência
               </h2>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                O Pix só é enviado depois da sua confirmação.
+                {transaction.origem === "SIMULADA"
+                  ? "Esta etapa é demonstrativa. Nenhum Pix real será enviado."
+                  : "O Pix só é enviado depois da sua confirmação."}
               </p>
             </div>
           </div>
@@ -649,7 +661,9 @@ export function PixTransferFlow({
               riskLabel={riskLabel}
             />
             <p className="mt-4 rounded-xl bg-surface/60 p-3 text-sm leading-5 text-foreground">
-              Nenhum valor saiu da sua conta. O Pix ainda não foi enviado.
+              {transaction.origem === "SIMULADA"
+                ? "Esta é uma operação demonstrativa. Nenhum valor saiu da sua conta e nenhuma confirmação foi enviada à API."
+                : "Nenhum valor saiu da sua conta. O Pix ainda não foi enviado."}
             </p>
           </div>
           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -694,21 +708,31 @@ export function PixTransferFlow({
             {transaction.status === "CONCLUIDA" ? "Concluída" : "Cancelada"}
           </span>
           <h2 className="mt-2 text-xl font-semibold tracking-tight">
-            {transaction.status === "CONCLUIDA"
-              ? "Pix enviado com sucesso"
-              : "Pix cancelado"}
+            {transaction.origem === "SIMULADA"
+              ? transaction.status === "CONCLUIDA"
+                ? "Demonstração concluída"
+                : "Demonstração cancelada"
+              : transaction.status === "CONCLUIDA"
+                ? "Pix enviado com sucesso"
+                : "Pix cancelado"}
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            {transaction.status === "CONCLUIDA"
-              ? "Pix enviado com sucesso."
-              : "A transferência foi cancelada. Nenhum saldo foi movimentado."}
+            {transaction.origem === "SIMULADA"
+              ? `O estado demonstrativo foi atualizado para ${
+                  transaction.status === "CONCLUIDA" ? "CONCLUIDA" : "CANCELADA"
+                }. Nenhuma operação foi enviada à API e nenhum saldo real foi movimentado.`
+              : transaction.status === "CONCLUIDA"
+                ? "Pix enviado com sucesso."
+                : "A transferência foi cancelada. Nenhum saldo foi movimentado."}
           </p>
           {recipient ? (
             <dl className="mt-5 grid gap-4 rounded-2xl bg-surface/60 p-4 sm:grid-cols-3">
               <div>
                 <dt className="text-xs font-medium text-muted-foreground">
                   {transaction.status === "CONCLUIDA"
-                    ? "Valor transferido"
+                    ? transaction.origem === "SIMULADA"
+                      ? "Valor demonstrado"
+                      : "Valor transferido"
                     : "Valor da operação"}
                 </dt>
                 <dd className="mt-1 text-2xl font-semibold text-foreground">

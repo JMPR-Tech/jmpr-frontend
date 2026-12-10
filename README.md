@@ -25,6 +25,17 @@ npm run lint
 npm run build
 ```
 
+## Demonstração de risco alto no Pix
+
+Para forçar o fluxo local de alto risco, defina `NEXT_PUBLIC_PIX_RISK_SIMULATION=true`
+no `.env.local` na raiz antes de iniciar o Next.js. Em produção, configure a
+variável também no momento do build, pois valores `NEXT_PUBLIC_` são incluídos
+no bundle do navegador.
+
+Esta demonstração usa apenas o estado local do frontend; não representa uma
+classificação real de Machine Learning e não envia verificações, confirmações
+ou cancelamentos à API.
+
 ## Estrutura
 
 - `src/app`: rotas, layout raiz e estilos globais do App Router.
