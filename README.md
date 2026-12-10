@@ -18,13 +18,6 @@ npm run dev
 Abra [http://localhost:3000](http://localhost:3000) para acessar o dashboard
 provisório. A rota raiz redireciona para `/dashboard`.
 
-## API
-
-Copie `.env.example` para `.env.local` e configure `NEXT_PUBLIC_API_URL` com a
-URL da API. O valor de referência aponta para a API de produção. As chamadas
-passam pelo Route Handler do Next.js, que evita as restrições de CORS da API.
-Reinicie o servidor de desenvolvimento após alterar essa variável.
-
 ## Verificações
 
 ```bash
