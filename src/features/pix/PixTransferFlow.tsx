@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import {
@@ -11,40 +11,51 @@ import {
   Clock3,
   LoaderCircle,
   ShieldCheck,
-  UserRound,
   WalletCards,
   XCircle,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useCustomerAccount } from "@/components/accounts/CustomerAccountProvider";
 import { PixProgress } from "@/features/pix/PixProgress";
 import {
   formatCurrency,
   formatDateTime,
-  maskPixKey,
 } from "@/features/pix/pixFormatting";
-import { accountMockData } from "@/mocks/accountMockData";
+import { removeCurrentPixOperation, saveCurrentPixOperation } from "@/lib/currentPixOperations";
+import { ApiError, getApiErrorMessage } from "@/lib/api";
 import {
-  findPixRecipientByKey,
-  pixMockData,
-  type PixKeyType,
-  type PixRecipient,
-  type StatusPix,
-  type TransacaoPix,
-} from "@/mocks/pixMockData";
-import {
-  getLocalPixTransfersSnapshot,
-  getServerPixTransfersSnapshot,
-  subscribeToLocalPixTransfers,
-} from "@/features/pix/pixLocalTransfers";
+  cancelarPix,
+  confirmarPix,
+  criarPix,
+} from "@/services/pixService";
+import type {
+  PixRequestDTO,
+  PixResponseDTO,
+  StatusPix,
+  TipoChavePix,
+} from "@/types/pix";
+
+type PixKeyField = "CPF" | "E-MAIL" | "TELEFONE";
+
+const apiKeyType: Record<PixKeyField, TipoChavePix> = {
+  CPF: "CPF",
+  "E-MAIL": "EMAIL",
+  TELEFONE: "CELULAR",
+};
+
+const validStatuses: StatusPix[] = [
+  "AGUARDANDO_VERIFICACAO",
+  "AGUARDANDO_CONFIRMACAO",
+  "CONCLUIDA",
+  "CANCELADA",
+];
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const amountInputFormatter = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-
-type PixTransferFlowProps = {
-  onTransferChange: (transaction: TransacaoPix, recipientName: string) => void;
-};
 
 function parseAmount(value: string) {
   if (!value) {
@@ -64,42 +75,83 @@ function formatAmountInput(value: string) {
   return amountInputFormatter.format(Number(digits) / 100);
 }
 
-function getRecipientAccountLabel(recipient: PixRecipient) {
-  return `Agência ${recipient.conta.agencia} · Conta ${recipient.conta.numero}`;
+function assertPixResponse(
+  response: PixResponseDTO,
+  accountId: string,
+): asserts response is PixResponseDTO & { id: string; status: StatusPix } {
+  if (
+    typeof response.id !== "string" ||
+    !uuidPattern.test(response.id) ||
+    !validStatuses.some((status) => status === response.status)
+  ) {
+    throw new ApiError("A API retornou dados incompletos para este Pix.");
+  }
+
+  if (
+    response.contaOrigemId &&
+    response.contaOrigemId.toLowerCase() !== accountId.toLowerCase()
+  ) {
+    throw new ApiError("A API retornou um Pix de outra conta de origem.");
+  }
 }
 
-function TransferDetails({
-  transaction,
-  recipient,
-  keyValue,
-  keyType,
-  riskLabel,
-}: {
-  transaction: TransacaoPix;
-  recipient: PixRecipient;
-  keyValue: string;
-  keyType: PixKeyType;
-  riskLabel: string;
-}) {
+function getStatusLabel(status: StatusPix | undefined) {
+  switch (status) {
+    case "AGUARDANDO_VERIFICACAO":
+      return "Aguardando verificação";
+    case "AGUARDANDO_CONFIRMACAO":
+      return "Aguardando confirmação";
+    case "CONCLUIDA":
+      return "Concluída";
+    case "CANCELADA":
+      return "Cancelada";
+    default:
+      return "Não informado pela API";
+  }
+}
+
+function getRiskLabel(transaction: PixResponseDTO) {
+  if (transaction.classificacaoRisco === "ALTO") {
+    return "Alto";
+  }
+  if (transaction.classificacaoRisco === "BAIXO") {
+    return "Baixo";
+  }
+  return "Não informado pela API";
+}
+
+function formatOptionalDate(value: string | null | undefined) {
+  if (!value) {
+    return "Não informada pela API";
+  }
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Data indisponível"
+    : formatDateTime(value);
+}
+
+function TransferDetails({ transaction }: { transaction: PixResponseDTO }) {
   return (
     <dl className="mt-5 divide-y divide-border">
       <div className="flex flex-wrap justify-between gap-2 py-4">
         <dt className="text-sm text-muted-foreground">Destinatário</dt>
-        <dd className="text-right text-sm font-semibold">{recipient.nome}</dd>
-        <dd className="w-full text-right text-xs text-muted-foreground">
-          {getRecipientAccountLabel(recipient)}
+        <dd className="text-right text-sm font-semibold">
+          {transaction.nomeDestinatario || "Não informado pela API"}
         </dd>
       </div>
       <div className="flex flex-wrap justify-between gap-2 py-4">
         <dt className="text-sm text-muted-foreground">Chave Pix</dt>
         <dd className="text-right text-sm font-semibold">
-          {maskPixKey(keyValue, keyType)}
+          {transaction.chavePixMascarada || "Ocultada pela API"}
         </dd>
       </div>
       <div className="flex justify-between gap-2 py-4">
         <dt className="text-sm text-muted-foreground">Valor</dt>
         <dd className="text-sm font-semibold">
-          {formatCurrency(transaction.valor)}
+          {typeof transaction.valor === "number"
+            ? formatCurrency(transaction.valor)
+            : "Não informado pela API"}
         </dd>
       </div>
       <div className="flex flex-wrap justify-between gap-2 py-4">
@@ -109,161 +161,220 @@ function TransferDetails({
         </dd>
       </div>
       <div className="flex justify-between gap-2 py-4">
-        <dt className="text-sm text-muted-foreground">Classificação de risco</dt>
-        <dd className="text-sm font-semibold">{riskLabel}</dd>
+        <dt className="text-sm text-muted-foreground">
+          Classificação de risco
+        </dt>
+        <dd className="text-sm font-semibold">{getRiskLabel(transaction)}</dd>
       </div>
       <div className="flex justify-between gap-2 py-4">
         <dt className="text-sm text-muted-foreground">Data e horário</dt>
         <dd className="text-right text-sm font-semibold">
-          {formatDateTime(transaction.dataHoraSolicitacao)}
+          {formatOptionalDate(transaction.dataHoraSolicitacao)}
         </dd>
       </div>
     </dl>
   );
 }
 
-export function PixTransferFlow({
-  onTransferChange,
-}: PixTransferFlowProps) {
+function ProtectionHoursNotice({
+  transaction,
+}: {
+  transaction: PixResponseDTO;
+}) {
+  if (!transaction.avisoHorarioProtecao) {
+    return null;
+  }
+
+  return (
+    <p
+      role="status"
+      className="mt-4 rounded-xl border border-[#d9d08a] bg-[#e8de88]/20 p-3 text-sm leading-5 text-foreground"
+    >
+      A API sinalizou que esta solicitação ocorreu fora do horário de proteção.
+      Este aviso não bloqueia a transferência.
+    </p>
+  );
+}
+
+export function PixTransferFlow() {
+  const { account, accountError, accountStatus } = useCustomerAccount();
   const [currentStep, setCurrentStep] = useState(0);
-  const [keyType, setKeyType] = useState<PixKeyType>("CPF");
+  const [keyType, setKeyType] = useState<PixKeyField>("CPF");
   const [keyValue, setKeyValue] = useState("");
   const [amountValue, setAmountValue] = useState("");
   const [description, setDescription] = useState("");
-  const [selectedRecipientId, setSelectedRecipientId] = useState<string | null>(
-    null,
-  );
-  const [draftTransaction, setTransaction] = useState<TransacaoPix | null>(
-    null,
-  );
+  const [transaction, setTransaction] = useState<PixResponseDTO | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isWorking, setIsWorking] = useState(false);
   const [showValidationErrors, setShowValidationErrors] = useState(false);
-  const storedTransfers = useSyncExternalStore(
-    subscribeToLocalPixTransfers,
-    getLocalPixTransfersSnapshot,
-    getServerPixTransfersSnapshot,
-  );
-
-  const recipient =
-    pixMockData.contatos.find(
-      (contact) => contact.id === selectedRecipientId,
-    ) ?? null;
+  const [formError, setFormError] = useState("");
+  const [operationError, setOperationError] = useState("");
+  const operationInProgress = useRef(false);
+  const accountId = account?.id;
   const amount = parseAmount(amountValue);
-  const isHighRisk = amount >= pixMockData.risk.highRiskAmountThreshold;
-  const riskLabel = isHighRisk ? "Alto" : "Baixo";
-  const transaction = draftTransaction
-    ? storedTransfers.find((transfer) => transfer.id === draftTransaction.id) ??
-      draftTransaction
-    : null;
-  const visibleStep =
-    transaction?.status === "CONCLUIDA" ||
-    transaction?.status === "CANCELADA"
-      ? 3
-      : isHighRisk &&
-          transaction?.status === "AGUARDANDO_CONFIRMACAO" &&
-          currentStep === 1
-        ? 2
-        : currentStep;
-  const matchedRecipient = findPixRecipientByKey(keyValue, keyType);
-  const keyError = keyValue.trim()
-    ? matchedRecipient
-      ? ""
-      : "Digite uma chave válida para o tipo selecionado."
-    : showValidationErrors
-      ? "Informe uma chave Pix."
-      : "";
+  const keyError =
+    showValidationErrors && !keyValue.trim() ? "Informe uma chave Pix." : "";
   const amountError =
-    showValidationErrors && amount <= 0
-      ? "Informe um valor maior que zero."
+    showValidationErrors && amount < 0.01
+      ? "Informe um valor de pelo menos R$ 0,01."
       : "";
-  const canContinue = Boolean(matchedRecipient) && amount > 0;
 
-  function updateKey(value: string) {
-    setKeyValue(value);
-    setSelectedRecipientId(findPixRecipientByKey(value, keyType)?.id ?? null);
-  }
-
-  function updateKeyType(value: PixKeyType) {
-    setKeyType(value);
-    setKeyValue("");
-    setSelectedRecipientId(null);
-  }
-
-  function selectRecipient(selected: PixRecipient) {
-    const key =
-      selected.chaves.find((candidate) => candidate.tipo === keyType) ??
-      selected.chaves[0];
-    setKeyType(key.tipo);
-    setKeyValue(key.valor);
-    setSelectedRecipientId(selected.id);
-  }
-
-  function createTransfer(status: StatusPix) {
-    if (!matchedRecipient || amount <= 0) {
-      return null;
-    }
-
-    const requestedAt = new Date().toISOString();
-    const createdTransaction: TransacaoPix = {
-      id: `pix-demo-${Date.now()}`,
-      contaOrigem: accountMockData.account.id,
-      contaDestino: matchedRecipient.conta.id,
-      valor: amount,
-      descricao: description.trim(),
-      status,
-      dataHoraSolicitacao: requestedAt,
-      dataHoraConfirmacao: null,
-    };
-
-    setTransaction(createdTransaction);
-    onTransferChange(createdTransaction, matchedRecipient.nome);
-    return createdTransaction;
-  }
-
-  function startAnalysis(event: FormEvent<HTMLFormElement>) {
+  async function startAnalysis(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setShowValidationErrors(true);
+    setFormError("");
+    setOperationError("");
 
-    if (!canContinue || isAnalyzing) {
+    if (operationInProgress.current || isAnalyzing) {
       return;
     }
 
+    if (accountStatus !== "ready" || !accountId) {
+      setFormError(
+        accountStatus === "missing-id"
+          ? "Não foi possível identificar sua conta. Cadastre-se nesta sessão e tente novamente."
+          : accountError ??
+              "Os dados da conta ainda não estão disponíveis. Tente novamente.",
+      );
+      return;
+    }
+
+    if (!keyValue.trim() || amount < 0.01) {
+      return;
+    }
+
+    const request: PixRequestDTO = {
+      contaOrigemId: accountId,
+      tipoChavePix: apiKeyType[keyType],
+      chavePix: keyValue.trim(),
+      valor: amount,
+      ...(description.trim() ? { descricao: description.trim() } : {}),
+    };
+
+    operationInProgress.current = true;
     setIsAnalyzing(true);
     setCurrentStep(1);
-    window.setTimeout(() => {
-      const createdTransaction = createTransfer(
-        isHighRisk ? "AGUARDANDO_VERIFICACAO" : "AGUARDANDO_CONFIRMACAO",
-      );
-      if (!createdTransaction) {
-        setCurrentStep(0);
+
+    try {
+      const createdPix = await criarPix(request);
+      assertPixResponse(createdPix, accountId);
+      setTransaction(createdPix);
+
+      if (createdPix.status === "AGUARDANDO_VERIFICACAO") {
+        try {
+          saveCurrentPixOperation(createdPix, accountId);
+        } catch {
+          setOperationError(
+            "O Pix foi criado, mas não foi possível guardar os dados nesta aba. Ele pode não aparecer na Central de Segurança.",
+          );
+        }
       }
+    } catch (error: unknown) {
+      setFormError(getApiErrorMessage(error));
+      setCurrentStep(0);
+    } finally {
+      operationInProgress.current = false;
       setIsAnalyzing(false);
-    }, 1200);
+    }
   }
 
-  function updateTransaction(status: StatusPix) {
-    if (!transaction || !recipient) {
+  async function confirmTransfer() {
+    if (
+      !transaction?.id ||
+      transaction.status !== "AGUARDANDO_CONFIRMACAO" ||
+      !accountId ||
+      operationInProgress.current
+    ) {
       return;
     }
 
-    const updatedTransaction: TransacaoPix = {
-      ...transaction,
-      status,
-      dataHoraConfirmacao:
-        status === "CONCLUIDA" ? new Date().toISOString() : null,
-    };
-    setTransaction(updatedTransaction);
-    onTransferChange(updatedTransaction, recipient.nome);
+    operationInProgress.current = true;
+    setIsWorking(true);
+    setOperationError("");
+    try {
+      const updatedPix = await confirmarPix(transaction.id);
+      assertPixResponse(updatedPix, accountId);
+      setTransaction(updatedPix);
+      if (
+        updatedPix.status === "CONCLUIDA" ||
+        updatedPix.status === "CANCELADA"
+      ) {
+        setCurrentStep(3);
+        try {
+          removeCurrentPixOperation(updatedPix.id);
+        } catch {
+          setOperationError(
+            "A API atualizou o Pix, mas não foi possível limpar os dados guardados nesta aba.",
+          );
+        }
+      } else if (updatedPix.status === "AGUARDANDO_VERIFICACAO") {
+        setCurrentStep(1);
+        try {
+          saveCurrentPixOperation(updatedPix, accountId);
+        } catch {
+          setOperationError(
+            "A API atualizou o Pix, mas não foi possível guardar os dados nesta aba para a verificação.",
+          );
+        }
+      } else {
+        setOperationError(
+          `A API ainda informa o status "${getStatusLabel(updatedPix.status)}". A transferência não foi apresentada como concluída.`,
+        );
+      }
+    } catch (error: unknown) {
+      setOperationError(getApiErrorMessage(error));
+    } finally {
+      operationInProgress.current = false;
+      setIsWorking(false);
+    }
   }
 
-  function confirmTransfer() {
-    updateTransaction("CONCLUIDA");
-    setCurrentStep(3);
-  }
+  async function cancelTransfer() {
+    if (
+      !transaction?.id ||
+      !accountId ||
+      ![
+        "AGUARDANDO_VERIFICACAO",
+        "AGUARDANDO_CONFIRMACAO",
+      ].includes(transaction.status ?? "") ||
+      operationInProgress.current
+    ) {
+      return;
+    }
 
-  function cancelTransfer() {
-    updateTransaction("CANCELADA");
-    setCurrentStep(3);
+    operationInProgress.current = true;
+    setIsWorking(true);
+    setOperationError("");
+    try {
+      const updatedPix = await cancelarPix(transaction.id);
+      assertPixResponse(updatedPix, accountId);
+      setTransaction(updatedPix);
+      if (
+        updatedPix.status === "CANCELADA" ||
+        updatedPix.status === "CONCLUIDA"
+      ) {
+        setCurrentStep(3);
+        try {
+          removeCurrentPixOperation(updatedPix.id);
+        } catch {
+          setOperationError(
+            "A API atualizou o Pix, mas não foi possível limpar os dados guardados nesta aba.",
+          );
+        }
+      } else {
+        setCurrentStep(
+          updatedPix.status === "AGUARDANDO_VERIFICACAO" ? 1 : 2,
+        );
+        setOperationError(
+          `A API não confirmou o cancelamento. Status atual: ${getStatusLabel(updatedPix.status)}.`,
+        );
+      }
+    } catch (error: unknown) {
+      setOperationError(getApiErrorMessage(error));
+    } finally {
+      operationInProgress.current = false;
+      setIsWorking(false);
+    }
   }
 
   function resetFlow() {
@@ -272,19 +383,29 @@ export function PixTransferFlow({
     setKeyValue("");
     setAmountValue("");
     setDescription("");
-    setSelectedRecipientId(null);
     setTransaction(null);
     setShowValidationErrors(false);
+    setFormError("");
+    setOperationError("");
   }
+
+  const accountLabel =
+    accountStatus === "loading"
+      ? "Carregando conta..."
+      : accountStatus === "ready" && account
+        ? `Conta ${account.numeroConta ?? "identificada pela API"}`
+        : accountStatus === "missing-id"
+          ? "Cliente não identificado nesta sessão."
+          : accountError ?? "Dados da conta indisponíveis.";
 
   return (
     <section
       aria-label="Fluxo de transferência Pix"
       className="min-w-0 rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-8"
     >
-      <PixProgress currentStep={visibleStep} />
+      <PixProgress currentStep={currentStep} />
 
-      {visibleStep === 0 ? (
+      {currentStep === 0 ? (
         <form noValidate onSubmit={startAnalysis}>
           <div className="flex items-start gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-4">
             <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -295,7 +416,7 @@ export function PixTransferFlow({
                 Pix protegido com análise de risco
               </h2>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                A análise é simulada localmente com os dados.
+                A análise e o status são informados pela API.
               </p>
             </div>
           </div>
@@ -316,7 +437,7 @@ export function PixTransferFlow({
                   id="pix-key-type"
                   value={keyType}
                   onChange={(event) =>
-                    updateKeyType(event.target.value as PixKeyType)
+                    setKeyType(event.target.value as PixKeyField)
                   }
                   className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -337,7 +458,7 @@ export function PixTransferFlow({
                   type="text"
                   autoComplete="off"
                   value={keyValue}
-                  onChange={(event) => updateKey(event.target.value)}
+                  onChange={(event) => setKeyValue(event.target.value)}
                   placeholder={
                     keyType === "CPF"
                       ? "000.000.000-00"
@@ -353,46 +474,11 @@ export function PixTransferFlow({
                   id="pix-key-feedback"
                   aria-live="polite"
                   className={`mt-2 min-h-5 text-xs ${
-                    keyError
-                      ? "text-destructive"
-                      : matchedRecipient
-                        ? "font-medium text-emerald-700"
-                        : "text-muted-foreground"
+                    keyError ? "text-destructive" : "text-muted-foreground"
                   }`}
                 >
-                  {keyError ||
-                    (matchedRecipient
-                      ? `${matchedRecipient.nome} · destinatário identificado`
-                      : "Use uma chave de um contato.")}
+                  {keyError || "Informe a chave Pix do destinatário."}
                 </p>
-              </div>
-            </div>
-
-            <div className="mt-2">
-              <p className="text-xs font-semibold text-muted-foreground">
-                Sugestões de destinatários
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {pixMockData.contatos.map((contact) => {
-                  const isSelected = selectedRecipientId === contact.id;
-
-                  return (
-                    <button
-                      key={contact.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => selectRecipient(contact)}
-                      className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                        isSelected
-                          ? "border-primary bg-primary/10 text-primary"
-                          : "border-border bg-white hover:border-primary/40 hover:bg-primary/5"
-                      }`}
-                    >
-                      <UserRound aria-hidden="true" className="size-4" />
-                      {contact.nome}
-                    </button>
-                  );
-                })}
               </div>
             </div>
           </div>
@@ -434,7 +520,7 @@ export function PixTransferFlow({
                   amountError ? "text-destructive" : "text-muted-foreground"
                 }`}
               >
-                {amountError || "Informe um valor maior que zero."}
+                {amountError || "Informe um valor de pelo menos R$ 0,01."}
               </p>
             </div>
 
@@ -444,14 +530,14 @@ export function PixTransferFlow({
                 className="mb-1.5 block text-xs font-semibold text-muted-foreground"
               >
                 Descrição{" "}
-                <span                 className="font-normal text-muted-foreground">
+                <span className="font-normal text-muted-foreground">
                   (opcional)
                 </span>
               </label>
               <input
                 id="pix-description"
                 type="text"
-                maxLength={100}
+                maxLength={255}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Ex.: pagamento"
@@ -468,8 +554,7 @@ export function PixTransferFlow({
             <p className="text-sm leading-5">
               <span className="font-medium">Conta de origem</span>
               <span className="mt-1 block text-xs text-muted-foreground">
-                Jumper Guard · agência {accountMockData.demonstration.agency} ·
-                conta {accountMockData.account.numeroConta}
+                {accountLabel}
               </span>
             </p>
           </div>
@@ -480,24 +565,40 @@ export function PixTransferFlow({
               className="mt-0.5 size-5 shrink-0 text-primary"
             />
             <p className="text-sm leading-5 text-foreground">
-              O Pix é analisado antes de sair da sua conta. Nenhum valor é
-              enviado sem sua confirmação final.
+              O Pix é analisado pela API antes de avançar. A transferência só é
+              concluída após confirmação final do backend.
             </p>
           </div>
+
+          {formError ? (
+            <p role="alert" className="mt-4 text-sm text-destructive">
+              {formError}
+            </p>
+          ) : null}
 
           <div className="mt-6 flex justify-end">
             <Button
               type="submit"
+              disabled={isAnalyzing}
               className="min-h-11 w-full sm:w-auto"
             >
-              Continuar
-              <ArrowRight aria-hidden="true" />
+              {isAnalyzing ? (
+                <>
+                  <LoaderCircle aria-hidden="true" className="animate-spin" />
+                  Enviando para análise...
+                </>
+              ) : (
+                <>
+                  Continuar
+                  <ArrowRight aria-hidden="true" />
+                </>
+              )}
             </Button>
           </div>
         </form>
       ) : null}
 
-      {visibleStep === 1 && isAnalyzing ? (
+      {currentStep === 1 && isAnalyzing ? (
         <div
           role="status"
           aria-live="polite"
@@ -510,16 +611,14 @@ export function PixTransferFlow({
             Analisando sua transferência
           </h2>
           <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-            Estamos verificando o destinatário e o valor. Leva só alguns
-            segundos.
+            Estamos aguardando a resposta da API.
           </p>
         </div>
       ) : null}
 
-      {visibleStep === 1 &&
+      {currentStep === 1 &&
       !isAnalyzing &&
-      transaction?.status === "AGUARDANDO_CONFIRMACAO" &&
-      recipient ? (
+      transaction?.status === "AGUARDANDO_CONFIRMACAO" ? (
         <div>
           <div className="rounded-2xl border border-primary/15 bg-surface/40 p-5">
             <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -529,34 +628,16 @@ export function PixTransferFlow({
               Resultado da análise de risco
             </h2>
             <span className="mt-3 inline-flex rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
-              Risco baixo
+              Risco {getRiskLabel(transaction).toLowerCase()}
             </span>
-            <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div>
-                <dt className="text-xs font-medium text-muted-foreground">
-                  Destinatário
-                </dt>
-                <dd className="mt-1 text-sm font-semibold">{recipient.nome}</dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-muted-foreground">
-                  Chave Pix
-                </dt>
-                <dd className="mt-1 text-sm font-semibold">
-                  {maskPixKey(keyValue, keyType)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-muted-foreground">
-                  Valor
-                </dt>
-                <dd className="mt-1 text-sm font-semibold">
-                  {formatCurrency(transaction.valor)}
-                </dd>
-              </div>
-            </dl>
+            <TransferDetails transaction={transaction} />
           </div>
-
+          <ProtectionHoursNotice transaction={transaction} />
+          {operationError ? (
+            <p role="alert" className="mt-4 text-sm text-destructive">
+              {operationError}
+            </p>
+          ) : null}
           <div className="mt-6 flex justify-end">
             <Button
               type="button"
@@ -570,41 +651,38 @@ export function PixTransferFlow({
         </div>
       ) : null}
 
-      {visibleStep === 1 &&
+      {currentStep === 1 &&
       !isAnalyzing &&
-      transaction?.status === "AGUARDANDO_VERIFICACAO" &&
-      recipient ? (
+      transaction?.status === "AGUARDANDO_VERIFICACAO" ? (
         <div>
           <div className="flex items-start gap-3 rounded-2xl border border-[#d9d08a] bg-[#e8de88]/20 p-4 text-foreground">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#e8de88]/40 text-[#716715]">
               <Clock3 aria-hidden="true" className="size-5" />
             </span>
             <div>
-              <h2 className="text-lg font-semibold">
-                Aguardando verificação
-              </h2>
+              <h2 className="text-lg font-semibold">Aguardando verificação</h2>
               <p className="mt-1 text-sm leading-6">
-                O Pix está aguardando verificação. Nenhuma movimentação foi
-                realizada. Acesse a Central de Segurança para revisar a
-                operação.
+                A API marcou este Pix para verificação. Nenhuma confirmação
+                final foi feita. Acesse a Central de Segurança para continuar.
               </p>
             </div>
           </div>
-          <TransferDetails
-            transaction={transaction}
-            recipient={recipient}
-            keyValue={keyValue}
-            keyType={keyType}
-            riskLabel={riskLabel}
-          />
+          <TransferDetails transaction={transaction} />
+          <ProtectionHoursNotice transaction={transaction} />
+          {operationError ? (
+            <p role="alert" className="mt-4 text-sm text-destructive">
+              {operationError}
+            </p>
+          ) : null}
           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
               onClick={cancelTransfer}
+              disabled={isWorking}
               className="min-h-11 w-full sm:w-auto"
             >
-              Cancelar Pix
+              {isWorking ? "Processando..." : "Cancelar Pix"}
             </Button>
             <Link
               href="/seguranca"
@@ -619,9 +697,24 @@ export function PixTransferFlow({
         </div>
       ) : null}
 
-      {visibleStep === 2 &&
-      transaction?.status === "AGUARDANDO_CONFIRMACAO" &&
-      recipient ? (
+      {currentStep === 1 &&
+      !isAnalyzing &&
+      transaction &&
+      transaction.status !== "AGUARDANDO_CONFIRMACAO" &&
+      transaction.status !== "AGUARDANDO_VERIFICACAO" ? (
+        <div role="alert" className="rounded-2xl border border-border p-5">
+          <h2 className="text-lg font-semibold">Status retornado pela API</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {getStatusLabel(transaction.status)}. A resposta não seguiu um dos
+            estados esperados para criação; nenhuma confirmação foi simulada.
+          </p>
+          <TransferDetails transaction={transaction} />
+          <ProtectionHoursNotice transaction={transaction} />
+        </div>
+      ) : null}
+
+      {currentStep === 2 &&
+      transaction?.status === "AGUARDANDO_CONFIRMACAO" ? (
         <div>
           <div className="flex items-start gap-3 rounded-2xl border border-primary/15 bg-surface/40 p-4">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -632,7 +725,7 @@ export function PixTransferFlow({
                 Confira e confirme a transferência
               </h2>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                O Pix só é enviado depois da sua confirmação.
+                A API está aguardando sua confirmação final.
               </p>
             </div>
           </div>
@@ -641,39 +734,45 @@ export function PixTransferFlow({
               <Clock3 aria-hidden="true" className="size-3.5" />
               Aguardando a sua confirmação
             </span>
-            <TransferDetails
-              transaction={transaction}
-              recipient={recipient}
-              keyValue={keyValue}
-              keyType={keyType}
-              riskLabel={riskLabel}
-            />
+            <TransferDetails transaction={transaction} />
             <p className="mt-4 rounded-xl bg-surface/60 p-3 text-sm leading-5 text-foreground">
-              Nenhum valor saiu da sua conta. O Pix ainda não foi enviado.
+              A transferência ainda não foi concluída.
             </p>
           </div>
+          <ProtectionHoursNotice transaction={transaction} />
+          {operationError ? (
+            <p role="alert" className="mt-4 text-sm text-destructive">
+              {operationError}
+            </p>
+          ) : null}
           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
               onClick={cancelTransfer}
+              disabled={isWorking}
               className="min-h-11 w-full sm:w-auto"
             >
-              Cancelar Pix
+              {isWorking ? "Processando..." : "Cancelar Pix"}
             </Button>
             <Button
               type="button"
               onClick={confirmTransfer}
+              disabled={isWorking}
               className="min-h-11 w-full sm:w-auto"
             >
-              <Check aria-hidden="true" />
-              Confirmar transferência
+              {isWorking ? (
+                <LoaderCircle aria-hidden="true" className="animate-spin" />
+              ) : (
+                <Check aria-hidden="true" />
+              )}
+              {isWorking ? "Confirmando..." : "Confirmar transferência"}
             </Button>
           </div>
         </div>
       ) : null}
 
-      {visibleStep === 3 && transaction ? (
+      {currentStep === 3 && transaction ? (
         <div>
           {transaction.status === "CONCLUIDA" ? (
             <div className="flex size-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-700">
@@ -691,7 +790,7 @@ export function PixTransferFlow({
                 : "bg-destructive/10 text-destructive"
             }`}
           >
-            {transaction.status === "CONCLUIDA" ? "Concluída" : "Cancelada"}
+            {getStatusLabel(transaction.status)}
           </span>
           <h2 className="mt-2 text-xl font-semibold tracking-tight">
             {transaction.status === "CONCLUIDA"
@@ -700,37 +799,15 @@ export function PixTransferFlow({
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             {transaction.status === "CONCLUIDA"
-              ? "Pix enviado com sucesso."
-              : "A transferência foi cancelada. Nenhum saldo foi movimentado."}
+              ? "A API confirmou a conclusão da transferência."
+              : "A API confirmou o cancelamento da transferência."}
           </p>
-          {recipient ? (
-            <dl className="mt-5 grid gap-4 rounded-2xl bg-surface/60 p-4 sm:grid-cols-3">
-              <div>
-                <dt className="text-xs font-medium text-muted-foreground">
-                  {transaction.status === "CONCLUIDA"
-                    ? "Valor transferido"
-                    : "Valor da operação"}
-                </dt>
-                <dd className="mt-1 text-2xl font-semibold text-foreground">
-                  {formatCurrency(transaction.valor)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-muted-foreground">
-                  Destinatário
-                </dt>
-                <dd className="mt-1 text-sm font-semibold">
-                  {recipient.nome}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-muted-foreground">
-                  Classificação de risco
-                </dt>
-                <dd className="mt-1 text-sm font-semibold">{riskLabel}</dd>
-              </div>
-            </dl>
+          {operationError ? (
+            <p role="alert" className="mt-3 text-sm text-muted-foreground">
+              {operationError}
+            </p>
           ) : null}
+          <ProtectionHoursNotice transaction={transaction} />
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Button
               type="button"

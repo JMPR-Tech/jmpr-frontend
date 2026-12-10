@@ -2,9 +2,9 @@
 
 import { AlertTriangle, Check, CircleHelp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatCurrency, formatDateTime, maskPixKey } from "@/features/pix/pixFormatting";
+import { formatCurrency, formatDateTime } from "@/features/pix/pixFormatting";
 import { SecurityDialog } from "@/features/security/SecurityDialog";
-import { pixMockData, type PixRecentTransfer, type StatusPix } from "@/mocks/pixMockData";
+import type { PixResponseDTO, StatusPix } from "@/types/pix";
 
 export type PixConfirmationStep =
   | "verification-review"
@@ -14,10 +14,13 @@ export type PixConfirmationStep =
   | "success";
 
 type PixConfirmationDialogProps = {
-  transfer: PixRecentTransfer;
+  transfer: PixResponseDTO & { id: string; status: StatusPix };
   step: PixConfirmationStep;
+  isWorking: boolean;
+  error: string | null;
   onClose: () => void;
   onApproveVerification: () => void;
+  onRejectVerification: () => void;
   onConfirmPix: () => void;
   onRequestCancel: () => void;
   onCancelBack: () => void;
@@ -37,11 +40,24 @@ function getStatusLabel(status: StatusPix) {
   }
 }
 
+function getDateLabel(value: string | null | undefined) {
+  if (!value) {
+    return "Não informada pela API";
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Data indisponível"
+    : formatDateTime(value);
+}
+
 export function PixConfirmationDialog({
   transfer,
   step,
+  isWorking,
+  error,
   onClose,
   onApproveVerification,
+  onRejectVerification,
   onConfirmPix,
   onRequestCancel,
   onCancelBack,
@@ -50,34 +66,30 @@ export function PixConfirmationDialog({
   const isCancelStep =
     step === "cancel-verification" || step === "cancel-confirmation";
   const isSuccessStep = step === "success";
-  const recipient = pixMockData.contatos.find(
-    (contact) => contact.conta.id === transfer.contaDestino,
-  );
-  const pixKey = recipient?.chaves[0]?.valor;
-  const riskClassification =
-    transfer.valor >= pixMockData.risk.highRiskAmountThreshold
-      ? "Alto"
-      : "Não classificado como alto";
   const title =
     step === "verification-review"
-      ? "Aprovar verificação e continuar?"
+      ? "Revisar verificação do Pix"
       : step === "final-confirmation"
-        ? "Verificação aprovada!"
+        ? "Verificação aprovada"
         : isCancelStep
           ? "Cancelar Pix?"
           : transfer.status === "CANCELADA"
             ? "Pix cancelado"
-            : "Pix confirmado";
+            : "Pix concluído";
   const description =
     step === "verification-review"
-      ? "A aprovação encerra somente a etapa de verificação e não conclui a transferência."
+      ? "Aprovar move a operação apenas para a confirmação final. Reprovar cancela a solicitação conforme a resposta da API."
       : step === "final-confirmation"
-        ? "A operação passou pela etapa de verificação e agora aguarda sua confirmação final. Confira os dados antes de confirmar o Pix."
+        ? "Confira os dados. O Pix ainda não foi concluído e aguarda sua confirmação final."
         : isCancelStep
-          ? "Deseja cancelar este Pix? A operação será marcada como cancelada e nenhum saldo será movimentado."
+          ? "Confirme o cancelamento. A interface só será atualizada após a resposta da API."
           : transfer.status === "CANCELADA"
-            ? "O Pix foi cancelado. Nenhum saldo foi movimentado."
-            : "O Pix foi confirmado e concluído. Nenhum saldo real foi movimentado.";
+            ? "A API confirmou o cancelamento desta transferência."
+            : "A API confirmou a conclusão desta transferência.";
+  const requestedValue =
+    typeof transfer.valor === "number"
+      ? formatCurrency(transfer.valor)
+      : "Não informado pela API";
 
   return (
     <SecurityDialog
@@ -97,7 +109,7 @@ export function PixConfirmationDialog({
                   : "bg-[#e8de88]/40 text-[#716715]"
           }`}
         >
-          {isSuccessStep || step === "final-confirmation" ? (
+          {isSuccessStep ? (
             <Check aria-hidden="true" className="size-5" />
           ) : isCancelStep ? (
             <AlertTriangle aria-hidden="true" className="size-5" />
@@ -133,8 +145,8 @@ export function PixConfirmationDialog({
           <dt className="text-xs font-medium text-muted-foreground">
             Destinatário
           </dt>
-          <dd className="mt-1 break-words text-sm font-semibold">
-            {transfer.destinatarioNome}
+          <dd className="mt-1 text-sm font-semibold">
+            {transfer.nomeDestinatario || "Não informado pela API"}
           </dd>
         </div>
         <div>
@@ -142,21 +154,19 @@ export function PixConfirmationDialog({
             Chave Pix
           </dt>
           <dd className="mt-1 break-all text-sm font-semibold">
-            {pixKey ? maskPixKey(pixKey) : "Não informado"}
+            {transfer.chavePixMascarada || "Ocultada pela API"}
           </dd>
         </div>
         <div>
           <dt className="text-xs font-medium text-muted-foreground">Valor</dt>
-          <dd className="mt-1 text-sm font-semibold">
-            {formatCurrency(transfer.valor)}
-          </dd>
+          <dd className="mt-1 text-sm font-semibold">{requestedValue}</dd>
         </div>
         <div>
           <dt className="text-xs font-medium text-muted-foreground">
             Descrição
           </dt>
           <dd className="mt-1 break-words text-sm font-semibold">
-            {transfer.descricao}
+            {transfer.descricao || "Sem descrição"}
           </dd>
         </div>
         <div>
@@ -164,9 +174,7 @@ export function PixConfirmationDialog({
             Data e horário
           </dt>
           <dd className="mt-1 text-sm font-semibold">
-            {formatDateTime(
-              transfer.dataHoraConfirmacao ?? transfer.dataHoraSolicitacao,
-            )}
+            {getDateLabel(transfer.dataHoraSolicitacao)}
           </dd>
         </div>
         <div>
@@ -175,21 +183,31 @@ export function PixConfirmationDialog({
             {getStatusLabel(transfer.status)}
           </dd>
         </div>
-        {step === "verification-review" ? (
+        {step === "verification-review" &&
+        transfer.status === "AGUARDANDO_VERIFICACAO" ? (
           <div>
             <dt className="text-xs font-medium text-muted-foreground">
               Classificação de risco
             </dt>
             <dd className="mt-1 text-sm font-semibold text-amber-800">
-              {riskClassification}
+              {transfer.classificacaoRisco === "ALTO"
+                ? "Alto"
+                : transfer.classificacaoRisco === "BAIXO"
+                  ? "Baixo"
+                  : "Não informada pela API"}
             </dd>
           </div>
         ) : null}
       </dl>
 
-      <p className="mt-4 rounded-2xl border border-primary/15 bg-primary/5 p-3.5 text-xs leading-5 text-muted-foreground">
-        Nenhum saldo real será movimentado.
-      </p>
+      {error ? (
+        <p
+          role="alert"
+          className="mt-4 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
+        >
+          {error}
+        </p>
+      ) : null}
 
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         {step === "verification-review" ? (
@@ -198,26 +216,50 @@ export function PixConfirmationDialog({
               type="button"
               variant="outline"
               onClick={onClose}
+              disabled={isWorking}
               className="min-h-11 w-full sm:w-auto"
             >
-              Voltar para análise
+              Voltar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={onRejectVerification}
+              disabled={isWorking}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              {isWorking ? "Processando..." : "Reprovar Pix"}
             </Button>
             <Button
               type="button"
               onClick={onApproveVerification}
+              disabled={isWorking}
               className="min-h-11 w-full sm:w-auto"
             >
-              Aprovar verificação e continuar
+              {isWorking ? "Processando..." : "Aprovar verificação"}
             </Button>
           </>
         ) : null}
+        {step === "verification-review" &&
+        transfer.status !== "AGUARDANDO_VERIFICACAO" ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Fechar
+          </Button>
+        ) : null}
 
-        {step === "final-confirmation" ? (
+        {step === "final-confirmation" &&
+        transfer.status === "AGUARDANDO_CONFIRMACAO" ? (
           <>
             <Button
               type="button"
               variant="destructive"
               onClick={onRequestCancel}
+              disabled={isWorking}
               className="min-h-11 w-full sm:w-auto"
             >
               Cancelar Pix
@@ -226,6 +268,7 @@ export function PixConfirmationDialog({
               type="button"
               variant="outline"
               onClick={onClose}
+              disabled={isWorking}
               className="min-h-11 w-full sm:w-auto"
             >
               Voltar
@@ -233,19 +276,34 @@ export function PixConfirmationDialog({
             <Button
               type="button"
               onClick={onConfirmPix}
+              disabled={isWorking}
               className="min-h-11 w-full sm:w-auto"
             >
-              Confirmar Pix
+              {isWorking ? "Confirmando..." : "Confirmar Pix"}
             </Button>
           </>
         ) : null}
+        {step === "final-confirmation" &&
+        transfer.status !== "AGUARDANDO_CONFIRMACAO" ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Fechar
+          </Button>
+        ) : null}
 
-        {isCancelStep ? (
+        {isCancelStep &&
+        (transfer.status === "AGUARDANDO_VERIFICACAO" ||
+          transfer.status === "AGUARDANDO_CONFIRMACAO") ? (
           <>
             <Button
               type="button"
               variant="outline"
               onClick={onCancelBack}
+              disabled={isWorking}
               className="min-h-11 w-full sm:w-auto"
             >
               Voltar
@@ -254,11 +312,24 @@ export function PixConfirmationDialog({
               type="button"
               variant="destructive"
               onClick={onConfirmCancel}
+              disabled={isWorking}
               className="min-h-11 w-full sm:w-auto"
             >
-              Confirmar cancelamento
+              {isWorking ? "Cancelando..." : "Confirmar cancelamento"}
             </Button>
           </>
+        ) : null}
+        {isCancelStep &&
+        transfer.status !== "AGUARDANDO_VERIFICACAO" &&
+        transfer.status !== "AGUARDANDO_CONFIRMACAO" ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Fechar
+          </Button>
         ) : null}
 
         {isSuccessStep ? (
