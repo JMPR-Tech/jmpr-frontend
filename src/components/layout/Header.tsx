@@ -5,11 +5,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, Menu, X } from "lucide-react";
 import { Brand } from "@/components/layout/Brand";
+import { useCustomerAccount } from "@/components/accounts/CustomerAccountProvider";
 import {
   allNavigation,
   isNavigationItemActive,
 } from "@/components/layout/navigation";
 import { dashboardMockData } from "@/features/dashboard/mockData";
+
+function getInitials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toLocaleUpperCase("pt-BR");
+}
 
 function NotificationsButton() {
   return (
@@ -34,6 +45,7 @@ export function Header() {
 }
 
 function HeaderContent({ pathname }: { pathname: string }) {
+  const { customer, customerStatus, account } = useCustomerAccount();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -41,6 +53,11 @@ function HeaderContent({ pathname }: { pathname: string }) {
     allNavigation.find((item) =>
       isNavigationItemActive(pathname, item.href),
     )?.label ?? "Início";
+  const customerName =
+    customer?.nomeCompleto ??
+    (customerStatus === "loading"
+      ? "Carregando dados..."
+      : "Cliente não identificado");
 
   useEffect(() => {
     if (!menuOpen) {
@@ -96,15 +113,16 @@ function HeaderContent({ pathname }: { pathname: string }) {
           <NotificationsButton />
           <div className="h-9 w-px bg-border" />
           <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-complementary/35 text-sm font-semibold text-primary">
-            {dashboardMockData.customer.initials}
+            {customer?.nomeCompleto ? getInitials(customer.nomeCompleto) : "—"}
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">
-              {dashboardMockData.customer.name}
+              {customerName}
             </p>
             <p className="truncate text-xs text-muted-foreground">
-              Ag. {dashboardMockData.account.branch} · Conta{" "}
-              {dashboardMockData.account.maskedNumber}
+              {account?.numeroConta
+                ? `Conta •••• ${account.numeroConta.slice(-4)}`
+                : "Conta indisponível"}
             </p>
           </div>
         </div>

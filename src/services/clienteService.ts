@@ -18,3 +18,28 @@ export async function cadastrarCliente(
 
   return response.data;
 }
+
+export async function listarClientes(): Promise<ClienteResponseDTO[]> {
+  const response = await apiClient.get<ClienteResponseDTO[]>("/api/cliente");
+  return response.data;
+}
+
+export async function buscarClientePorId(
+  id: string,
+): Promise<ClienteResponseDTO> {
+  const response = await apiClient.get<ClienteResponseDTO>(
+    `/api/cliente/${encodeURIComponent(id)}`,
+  );
+  return response.data;
+}
+
+export async function atualizarCliente(
+  id: string,
+  request: ClienteRequestDTO,
+): Promise<ClienteResponseDTO> {
+  const response = await apiClient.put<ClienteResponseDTO>(
+    `/api/cliente/${encodeURIComponent(id)}`,
+    request,
+  );
+  return response.data;
+}
