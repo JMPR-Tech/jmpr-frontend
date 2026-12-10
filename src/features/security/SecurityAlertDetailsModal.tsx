@@ -1,7 +1,11 @@
 "use client";
 
 import { CalendarClock, CircleAlert } from "lucide-react";
-import { formatCurrency, formatDateTime } from "@/features/pix/pixFormatting";
+import {
+  formatCurrency,
+  formatDateTime,
+  maskPixKey,
+} from "@/features/pix/pixFormatting";
 import { SecurityDialog } from "@/features/security/SecurityDialog";
 import { pixMockData, type PixRecentTransfer } from "@/mocks/pixMockData";
 import type { SecurityAlertMock } from "@/mocks/securityMockData";
@@ -13,12 +17,15 @@ type SecurityAlertDetailsModalProps = {
 };
 
 function getResolutionLabel(alert: SecurityAlertMock) {
+  if (alert.resolution === "AGUARDANDO_CONFIRMACAO") {
+    return "Aguardando confirmação final";
+  }
   if (alert.resolution === "CANCELADA") {
-    return "Cancelada nesta demonstração";
+    return "Cancelada";
   }
 
   if (alert.resolution === "CONCLUIDA") {
-    return "Concluída nesta demonstração";
+    return "Concluída";
   }
 
   return alert.status === "PENDENTE"
@@ -36,6 +43,8 @@ export function SecurityAlertDetailsModal({
         (contact) => contact.conta.id === transfer.contaDestino,
       )
     : null;
+  const pixKey = recipient?.chaves[0]?.valor;
+  const maskedPixKey = pixKey ? maskPixKey(pixKey) : null;
 
   return (
     <SecurityDialog
@@ -93,20 +102,19 @@ export function SecurityAlertDetailsModal({
             </div>
             <div>
               <dt className="text-xs font-medium text-muted-foreground">
-                Valor demonstrativo
+                Valor
               </dt>
               <dd className="mt-1 text-sm font-semibold">
                 {formatCurrency(transfer.valor)}
               </dd>
             </div>
-            {recipient ? (
+            {maskedPixKey ? (
               <div className="sm:col-span-2">
                 <dt className="text-xs font-medium text-muted-foreground">
-                  Conta demonstrativa de destino
+                  Chave Pix
                 </dt>
-                <dd className="mt-1 text-sm font-semibold">
-                  Agência {recipient.conta.agencia} · Conta{" "}
-                  {recipient.conta.numero}
+                <dd className="mt-1 break-all text-sm font-semibold">
+                  {maskedPixKey}
                 </dd>
               </div>
             ) : null}
@@ -123,10 +131,6 @@ export function SecurityAlertDetailsModal({
         ) : null}
       </dl>
 
-      <p className="mt-4 text-xs leading-5 text-muted-foreground">
-        Informações fictícias para demonstração; esta tela não acessa alertas
-        reais nem movimenta saldo.
-      </p>
     </SecurityDialog>
   );
 }

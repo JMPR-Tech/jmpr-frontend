@@ -12,10 +12,10 @@ export function AssistantHeader() {
             id="assistant-title"
             className="truncate text-sm font-semibold tracking-tight sm:text-base"
           >
-            Assistente Jumper Guard
+            Jumper
           </h1>
           <p className="mt-0.5 break-words text-xs text-muted-foreground">
-            Respostas demonstrativas
+            Não realiza transferências
           </p>
         </div>
       </div>

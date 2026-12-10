@@ -98,14 +98,7 @@ export default function ContasPage() {
                 Use qualquer uma delas para receber.
               </p>
             </div>
-            <span className="rounded-full bg-complementary/25 px-3 py-1 text-xs font-semibold text-primary">
-              Demonstração
-            </span>
           </div>
-
-          <p className="mt-4 text-xs leading-5 text-muted-foreground">
-            Dados demonstrativos; estas chaves não têm confirmação de cadastro.
-          </p>
 
           <ul className="mt-4 space-y-3">
             {accountMockData.demonstration.pixKeys.map(({ type, value }) => {

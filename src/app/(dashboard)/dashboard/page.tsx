@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { MoneyAmount } from "@/components/preferences/MoneyAmount";
+import { DashboardAccountBalances } from "@/features/dashboard/DashboardAccountBalances";
 import { dashboardMockData } from "@/features/dashboard/mockData";
 
 const quickActions: {
@@ -78,9 +79,6 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-7 sm:space-y-8">
       <section aria-labelledby="dashboard-title">
-        <p className="text-sm font-medium text-muted-foreground">
-          Sua área do cliente
-        </p>
         <h1
           id="dashboard-title"
           className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
@@ -88,12 +86,6 @@ export default function DashboardPage() {
           Olá, {dashboardMockData.customer.name}!{" "}
           <span aria-hidden="true">👋</span>
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-          Suas transações com mais segurança.
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Dados e movimentações demonstrativos.
-        </p>
       </section>
 
       <section aria-labelledby="account-card-title">
@@ -119,26 +111,12 @@ export default function DashboardPage() {
             {dashboardMockData.account.maskedNumber}
           </p>
 
-          <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/15 pt-5">
-            <div>
-              <p className="text-xs font-medium text-white/70">
-                Saldo disponível
-              </p>
-              <p className="mt-1 text-lg font-semibold sm:text-2xl">
-                <MoneyAmount value={dashboardMockData.account.availableBalance} />
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-white/70">
-                Aguardando verificação
-              </p>
-              <p className="mt-1 text-lg font-semibold sm:text-2xl">
-                <MoneyAmount
-                  value={dashboardMockData.account.awaitingVerification}
-                />
-              </p>
-            </div>
-          </div>
+          <DashboardAccountBalances
+            availableBalance={dashboardMockData.account.availableBalance}
+            awaitingVerification={
+              dashboardMockData.account.awaitingVerification
+            }
+          />
         </div>
       </section>
 

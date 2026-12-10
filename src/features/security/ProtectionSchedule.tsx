@@ -3,12 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SecurityToggle } from "@/features/security/SecurityToggle";
 import {
   usePreferences,
   type ProtectionSchedulePreference,
 } from "@/components/preferences/PreferencesProvider";
-import { protectionWeekDays } from "@/features/security/protectionScheduleDays";
 
 export function ProtectionSchedule() {
   const {
@@ -22,7 +20,6 @@ export function ProtectionSchedule() {
   const sameTime = schedule.startTime === schedule.endTime;
   const missingTime = !schedule.startTime || !schedule.endTime;
   const invalidTime = sameTime || missingTime;
-  const noDaysSelected = schedule.selectedDays.length === 0;
   const crossesMidnight = schedule.startTime > schedule.endTime;
   function updateSchedule(
     update: Partial<ProtectionSchedulePreference>,
@@ -32,26 +29,18 @@ export function ProtectionSchedule() {
     setSavedMessage("");
   }
 
-  function toggleDay(day: number) {
-    const selectedDays = schedule.selectedDays.includes(day)
-      ? schedule.selectedDays.filter((selectedDay) => selectedDay !== day)
-      : [...schedule.selectedDays, day].sort((first, second) => first - second);
-
-    updateSchedule({ selectedDays });
-  }
-
   function saveConfiguration(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setShowValidation(true);
 
-    if (invalidTime || noDaysSelected) {
+    if (invalidTime) {
       setSavedMessage("");
       return;
     }
 
     setHasUnsavedChanges(false);
     setShowValidation(false);
-    setSavedMessage("Configuração salva nesta demonstração.");
+    setSavedMessage("Configuração salva.");
   }
 
   return (
@@ -71,26 +60,15 @@ export function ProtectionSchedule() {
             Horário de Proteção
           </h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Defina os dias e horários em que deseja receber avisos adicionais
-            de segurança.
+            Defina o período em que deseja contar com uma proteção adicional
+            para suas transações.
           </p>
         </div>
       </div>
 
       <form className="mt-5" onSubmit={saveConfiguration}>
-        <SecurityToggle
-          id="protection-schedule-toggle"
-          label="Ativar horário de proteção"
-          description="Desativado, os dias e horários ficam guardados, mas não são aplicados."
-          checked={schedule.enabled}
-          onChange={(enabled) => updateSchedule({ enabled })}
-        />
-
-        <fieldset
-          disabled={!schedule.enabled}
-          className="mt-5 grid min-w-0 gap-5 border-0 p-0 sm:grid-cols-2"
-        >
-          <legend className="sr-only">Dias e horários de proteção</legend>
+        <fieldset className="grid min-w-0 gap-5 border-0 p-0 sm:grid-cols-2">
+          <legend className="sr-only">Horário de proteção</legend>
           <div className="min-w-0">
             <label
               htmlFor="protection-start-time"
@@ -135,47 +113,9 @@ export function ProtectionSchedule() {
           </p>
         ) : null}
 
-        <fieldset
-          disabled={!schedule.enabled}
-          className="mt-5 min-w-0 border-0 p-0"
-        >
-          <legend className="mb-2 text-sm font-medium">Dias da semana</legend>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-            {protectionWeekDays.map(({ value, label, shortLabel }) => {
-              const isSelected = schedule.selectedDays.includes(value);
-
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-label={label}
-                  aria-pressed={isSelected}
-                  onClick={() => toggleDay(value)}
-                  className={`min-h-10 rounded-xl border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${
-                    isSelected
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border bg-white text-muted-foreground hover:border-primary/40"
-                  }`}
-                >
-                  <span className="sm:hidden">{shortLabel}</span>
-                  <span className="hidden sm:inline">{label}</span>
-                </button>
-              );
-            })}
-          </div>
-          {showValidation && noDaysSelected ? (
-            <p className="mt-1.5 text-xs text-destructive">
-              Selecione pelo menos um dia da semana.
-            </p>
-          ) : null}
-        </fieldset>
-
         <p className="mt-4 rounded-2xl bg-surface/60 p-3.5 text-xs leading-5 text-muted-foreground">
-          Este horário serve apenas para avisos adicionais: nunca bloqueia um
-          Pix de baixo risco. Com Pix com Pausa ativo, transferências de alto
-          risco aguardam verificação independentemente dos dias e horários.
-          Nenhuma regra de horário é aplicada à tela Pix por esta configuração.
-          {schedule.enabled && crossesMidnight
+          Configure o período de proteção adicional. Você pode definir horários que atravessem a meia-noite.
+          {crossesMidnight
             ? " O intervalo selecionado atravessa a meia-noite."
             : ""}
         </p>
@@ -196,7 +136,7 @@ export function ProtectionSchedule() {
               <CheckCircle2 aria-hidden="true" className="size-4" />
               {savedMessage}
             </p>
-          ) : showValidation && !invalidTime && !noDaysSelected ? (
+          ) : showValidation && !invalidTime ? (
             <p role="status" className="text-sm text-muted-foreground">
               Revise a configuração antes de salvar.
             </p>
