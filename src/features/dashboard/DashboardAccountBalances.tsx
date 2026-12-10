@@ -3,19 +3,14 @@
 import { Eye, EyeOff } from "lucide-react";
 import { MoneyAmount } from "@/components/preferences/MoneyAmount";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
-import type { ResourceStatus } from "@/components/accounts/CustomerAccountProvider";
 
 type DashboardAccountBalancesProps = {
-  availableBalance: number | null;
-  balanceStatus: ResourceStatus;
-  balanceError: string | null;
+  availableBalance: number;
   awaitingVerification: number;
 };
 
 export function DashboardAccountBalances({
   availableBalance,
-  balanceStatus,
-  balanceError,
   awaitingVerification,
 }: DashboardAccountBalancesProps) {
   const { hideBalances, setHideBalances } = usePreferences();
@@ -39,29 +34,13 @@ export function DashboardAccountBalances({
             )}
           </button>
         </div>
-        <p
-          className="mt-1 text-lg font-semibold sm:text-2xl"
-          role={
-            balanceStatus === "loading" || balanceStatus === "ready"
-              ? "status"
-              : undefined
-          }
-        >
-          {balanceStatus === "ready" && availableBalance !== null ? (
-            <MoneyAmount value={availableBalance} />
-          ) : balanceStatus === "loading" ? (
-            "Carregando saldo..."
-          ) : (
-            "Saldo indisponível"
-          )}
+        <p className="mt-1 text-lg font-semibold sm:text-2xl">
+          <MoneyAmount value={availableBalance} />
         </p>
-        {balanceError ? (
-          <p className="mt-1 text-xs text-white/75">{balanceError}</p>
-        ) : null}
       </div>
       <div className="min-w-0">
         <p className="text-xs font-medium text-white/70">
-          Aguardando verificação · demonstrativo
+          Aguardando verificação
         </p>
         <p className="mt-1 text-lg font-semibold sm:text-2xl">
           <MoneyAmount value={awaitingVerification} />

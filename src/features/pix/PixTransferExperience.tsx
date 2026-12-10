@@ -4,11 +4,26 @@ import Link from "next/link";
 import { CirclePause } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { PixTransferFlow } from "@/features/pix/PixTransferFlow";
+import type { PixRecentTransfer, TransacaoPix } from "@/mocks/pixMockData";
+import { saveLocalPixTransfer } from "@/features/pix/pixLocalTransfers";
 
 export function PixTransferExperience() {
+  function updateRecentTransfer(
+    transaction: TransacaoPix,
+    recipientName: string,
+  ) {
+    const updatedTransfer: PixRecentTransfer = {
+      ...transaction,
+      destinatarioNome: recipientName,
+      direcao: "ENVIADO",
+    };
+
+    saveLocalPixTransfer(updatedTransfer);
+  }
+
   return (
     <div className="mx-auto grid w-full max-w-3xl min-w-0 gap-6">
-      <PixTransferFlow />
+      <PixTransferFlow onTransferChange={updateRecentTransfer} />
       <article className="rounded-3xl border border-[#d9d08a] bg-[#e8de88]/20 p-5 shadow-sm sm:p-7">
         <div className="flex items-start gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/80 text-[#716715]">
