@@ -24,13 +24,13 @@ export function ChatMessage({
       <li
         role="status"
         className="flex min-w-0 items-end gap-2.5"
-        aria-label="Preparando resposta demonstrativa"
+        aria-label="Preparando resposta"
       >
         <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <Bot aria-hidden="true" className="size-4" />
         </span>
         <div className="rounded-2xl rounded-bl-md bg-surface/70 px-4 py-3 text-sm text-muted-foreground">
-          Preparando resposta demonstrativa...
+          Preparando resposta...
         </div>
       </li>
     );

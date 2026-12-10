@@ -1,8 +1,17 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Brand } from "@/components/layout/Brand";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+
+  if (pathname === "/cadastro") {
+    return children;
+  }
+
   return (
     <div className="relative flex min-h-svh flex-col overflow-hidden bg-background">
       <div

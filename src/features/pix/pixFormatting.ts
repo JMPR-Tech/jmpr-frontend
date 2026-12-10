@@ -15,3 +15,17 @@ export function formatCurrency(value: number) {
 export function formatDateTime(value: string) {
   return dateTimeFormatter.format(new Date(value));
 }
+
+export function maskPixKey(value: string, type?: "CPF" | "E-MAIL" | "TELEFONE") {
+  const [localPart, domain] = value.split("@");
+  if (domain) {
+    return `${localPart.slice(0, 1)}•••@${domain}`;
+  }
+
+  const digits = value.replace(/\D/g, "");
+  if (type === "CPF" || (!type && digits.length === 11)) {
+    return `•••.•••.•••-${digits.slice(-2)}`;
+  }
+
+  return `••••${digits.slice(-4)}`;
+}
