@@ -45,3 +45,29 @@ export function isValidCpf(value: string) {
     calculateDigit(10) === Number(cpf[10])
   );
 }
+
+export const PHONE_RULE_MESSAGE = "Informe um celular com DDD válido.";
+
+export function phoneDigits(value: string) {
+  const digits = digitsOnly(value);
+  return digits.length > 11 && digits.startsWith("55")
+    ? digits.slice(2, 13)
+    : digits.slice(0, 11);
+}
+
+export function formatPhone(value: string) {
+  const digits = phoneDigits(value);
+  if (digits.length <= 2) {
+    return digits ? `(${digits}` : "";
+  }
+  const subscriber = digits.slice(2);
+  if (subscriber.length <= 4) {
+    return `(${digits.slice(0, 2)}) ${subscriber}`;
+  }
+  const subscriberDigits = digits.length > 10 ? 5 : 4;
+  return `(${digits.slice(0, 2)}) ${subscriber.slice(0, subscriberDigits)}-${subscriber.slice(subscriberDigits)}`;
+}
+
+export function isValidPhone(value: string) {
+  return [10, 11].includes(phoneDigits(value).length);
+}

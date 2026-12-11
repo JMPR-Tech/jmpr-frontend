@@ -21,8 +21,11 @@ import {
   PASSWORD_RULE_MESSAGE,
   digitsOnly,
   formatCpf,
+  formatPhone,
   isValidCpf,
   isValidPassword,
+  isValidPhone,
+  phoneDigits,
   sanitizePassword,
 } from "@/lib/validacoes";
 
@@ -111,19 +114,6 @@ function formatBirthDate(value: string) {
     .replace(/^(\d{2})\/(\d{2})(\d)/, "$1/$2/$3");
 }
 
-function formatPhone(value: string) {
-  const digits = digitsOnly(value).slice(0, 11);
-  if (digits.length <= 2) {
-    return digits ? `(${digits}` : "";
-  }
-  const subscriber = digits.slice(2);
-  if (subscriber.length <= 4) {
-    return `(${digits.slice(0, 2)}) ${subscriber}`;
-  }
-  const subscriberDigits = digits.length > 10 ? 5 : 4;
-  return `(${digits.slice(0, 2)}) ${subscriber.slice(0, subscriberDigits)}-${subscriber.slice(subscriberDigits)}`;
-}
-
 function formatPostalCode(value: string) {
   const digits = digitsOnly(value).slice(0, 8);
   return digits.length > 5
@@ -203,10 +193,7 @@ function validateFields(fields: SignupFields): SignupErrors {
   if (fields.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) {
     errors.email = "Informe um e-mail válido.";
   }
-  if (
-    fields.phone &&
-    ![10, 11].includes(digitsOnly(fields.phone).length)
-  ) {
+  if (fields.phone && !isValidPhone(fields.phone)) {
     errors.phone = "Informe um telefone com DDD válido.";
   }
   if (fields.postalCode && digitsOnly(fields.postalCode).length !== 8) {
@@ -288,7 +275,7 @@ export function SignupForm() {
         nomeCompleto: fields.fullName.trim(),
         cpf: digitsOnly(fields.cpf),
         email: fields.email.trim(),
-        telefone: digitsOnly(fields.phone),
+        telefone: phoneDigits(fields.phone),
         dataNascimento: formatBirthDateForApi(fields.birthDate),
         senha: fields.password,
         ...(endereco ? { endereco } : {}),
