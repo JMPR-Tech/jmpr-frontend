@@ -15,6 +15,17 @@ import { Button } from "@/components/ui/button";
 import { saveCurrentClientId } from "@/lib/currentClient";
 import { cadastrarCliente } from "@/services/clienteService";
 import { getApiErrorMessage } from "@/lib/api";
+import {
+  CPF_RULE_MESSAGE,
+  PASSWORD_RULE_MESSAGE,
+  digitsOnly,
+  formatCpf,
+  formatPhone,
+  isValidCpf,
+  isValidPassword,
+  isValidPhone,
+  phoneDigits,
+} from "@/lib/validacoes";
 
 type SignupFields = {
   fullName: string;
@@ -94,18 +105,6 @@ const benefits = [
   },
 ];
 
-function digitsOnly(value: string) {
-  return value.replace(/\D/g, "");
-}
-
-function formatCpf(value: string) {
-  const digits = digitsOnly(value).slice(0, 11);
-  return digits
-    .replace(/(\d{3})(\d)/, "$1.$2")
-    .replace(/(\d{3})(\d)/, "$1.$2")
-    .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-}
-
 function formatBirthDate(value: string) {
   const digits = digitsOnly(value).slice(0, 8);
   return digits
@@ -113,45 +112,11 @@ function formatBirthDate(value: string) {
     .replace(/^(\d{2})\/(\d{2})(\d)/, "$1/$2/$3");
 }
 
-function formatPhone(value: string) {
-  const digits = digitsOnly(value).slice(0, 11);
-  if (digits.length <= 2) {
-    return digits ? `(${digits}` : "";
-  }
-  const subscriber = digits.slice(2);
-  if (subscriber.length <= 4) {
-    return `(${digits.slice(0, 2)}) ${subscriber}`;
-  }
-  const subscriberDigits = digits.length > 10 ? 5 : 4;
-  return `(${digits.slice(0, 2)}) ${subscriber.slice(0, subscriberDigits)}-${subscriber.slice(subscriberDigits)}`;
-}
-
 function formatPostalCode(value: string) {
   const digits = digitsOnly(value).slice(0, 8);
   return digits.length > 5
     ? `${digits.slice(0, 5)}-${digits.slice(5)}`
     : digits;
-}
-
-function isValidCpf(value: string) {
-  const cpf = digitsOnly(value);
-  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) {
-    return false;
-  }
-
-  const calculateDigit = (length: number) => {
-    let sum = 0;
-    for (let index = 0; index < length; index += 1) {
-      sum += Number(cpf[index]) * (length + 1 - index);
-    }
-    const remainder = (sum * 10) % 11;
-    return remainder === 10 ? 0 : remainder;
-  };
-
-  return (
-    calculateDigit(9) === Number(cpf[9]) &&
-    calculateDigit(10) === Number(cpf[10])
-  );
 }
 
 function isValidBirthDate(value: string) {
@@ -218,7 +183,7 @@ function validateFields(fields: SignupFields): SignupErrors {
   }
 
   if (fields.cpf && !isValidCpf(fields.cpf)) {
-    errors.cpf = "Informe um CPF válido.";
+    errors.cpf = CPF_RULE_MESSAGE;
   }
   if (fields.birthDate && !isValidBirthDate(fields.birthDate)) {
     errors.birthDate = "Informe uma data válida no formato dd/mm/aaaa.";
@@ -226,10 +191,7 @@ function validateFields(fields: SignupFields): SignupErrors {
   if (fields.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) {
     errors.email = "Informe um e-mail válido.";
   }
-  if (
-    fields.phone &&
-    ![10, 11].includes(digitsOnly(fields.phone).length)
-  ) {
+  if (fields.phone && !isValidPhone(fields.phone)) {
     errors.phone = "Informe um telefone com DDD válido.";
   }
   if (fields.postalCode && digitsOnly(fields.postalCode).length !== 8) {
@@ -238,13 +200,8 @@ function validateFields(fields: SignupFields): SignupErrors {
   if (fields.state && !validStates.has(fields.state.toUpperCase())) {
     errors.state = "Informe uma UF válida.";
   }
-  if (
-    fields.password &&
-    (fields.password.length < 8 ||
-      !/[A-Za-zÀ-ÿ]/.test(fields.password) ||
-      !/\d/.test(fields.password))
-  ) {
-    errors.password = "Use ao menos 8 caracteres, com letras e números.";
+  if (fields.password && !isValidPassword(fields.password)) {
+    errors.password = PASSWORD_RULE_MESSAGE;
   }
   if (
     fields.passwordConfirmation &&
@@ -316,7 +273,7 @@ export function SignupForm() {
         nomeCompleto: fields.fullName.trim(),
         cpf: digitsOnly(fields.cpf),
         email: fields.email.trim(),
-        telefone: digitsOnly(fields.phone),
+        telefone: phoneDigits(fields.phone),
         dataNascimento: formatBirthDateForApi(fields.birthDate),
         senha: fields.password,
         ...(endereco ? { endereco } : {}),
@@ -433,8 +390,10 @@ export function SignupForm() {
             name={field}
             type={visible ? "text" : "password"}
             value={fields[field]}
-            onChange={(event) => updateField(field, event.target.value)}
-            autoComplete={isPassword ? "new-password" : "new-password"}
+            onChange={(event) =>
+              updateField(field, event.target.value)
+            }
+            autoComplete="new-password"
             aria-invalid={Boolean(error)}
             aria-describedby={
               error
@@ -468,7 +427,7 @@ export function SignupForm() {
             id="signup-password-help"
             className="mt-1.5 text-xs leading-4 text-muted-foreground"
           >
-            Ao menos 8 caracteres, com letras e números.
+            Mínimo de 8 caracteres.
           </p>
         ) : null}
         {error ? (
