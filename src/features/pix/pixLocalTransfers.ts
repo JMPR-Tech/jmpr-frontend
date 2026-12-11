@@ -1,7 +1,4 @@
-import type {
-  PixRecentTransfer,
-  StatusPix,
-} from "@/mocks/pixMockData";
+import type { PixRecentTransfer, StatusPix } from "@/mocks/pixMockData";
 
 const storageKey = "jumper-guard:pix-transfers";
 const statuses: StatusPix[] = [
@@ -15,11 +12,7 @@ const listeners = new Set<() => void>();
 let cachedSerializedTransfers: string | null | undefined;
 let cachedTransfers: PixRecentTransfer[] = emptyTransfers;
 
-type StoredPixTransfer =
-  Omit<PixRecentTransfer, "origem" | "simulacaoAltoRisco"> &
-  Partial<Pick<PixRecentTransfer, "origem" | "simulacaoAltoRisco">>;
-
-function isPixRecentTransfer(value: unknown): value is StoredPixTransfer {
+function isPixRecentTransfer(value: unknown): value is PixRecentTransfer {
   if (!value || typeof value !== "object") {
     return false;
   }
@@ -38,12 +31,7 @@ function isPixRecentTransfer(value: unknown): value is StoredPixTransfer {
     (typeof transfer.dataHoraConfirmacao === "string" ||
       transfer.dataHoraConfirmacao === null) &&
     typeof transfer.destinatarioNome === "string" &&
-    (transfer.direcao === "ENVIADO" || transfer.direcao === "RECEBIDO") &&
-    (transfer.origem === undefined ||
-      transfer.origem === "REAL" ||
-      transfer.origem === "SIMULADA") &&
-    (transfer.simulacaoAltoRisco === undefined ||
-      typeof transfer.simulacaoAltoRisco === "boolean")
+    (transfer.direcao === "ENVIADO" || transfer.direcao === "RECEBIDO")
   );
 }
 
@@ -69,15 +57,7 @@ function parseLocalPixTransfers(serializedTransfers: string | null) {
     return [];
   }
 
-  const transfers = parsedTransfers
-    .filter(isPixRecentTransfer)
-    .map(
-      (transfer): PixRecentTransfer => ({
-        ...transfer,
-        origem: transfer.origem ?? "SIMULADA",
-        simulacaoAltoRisco: transfer.simulacaoAltoRisco ?? false,
-      }),
-    );
+  const transfers = parsedTransfers.filter(isPixRecentTransfer);
   if (transfers.length !== parsedTransfers.length) {
     console.error("Um ou mais registros Pix locais têm campos inválidos.");
   }
@@ -115,17 +95,10 @@ export function subscribeToLocalPixTransfers(listener: () => void) {
 }
 
 export function saveLocalPixTransfer(transfer: PixRecentTransfer) {
-  if (transfer.origem !== "SIMULADA") {
-    throw new Error("Somente transferências simuladas podem ser salvas localmente.");
-  }
-
   const transfers = getLocalPixTransfersSnapshot();
   const updatedTransfers = [
     transfer,
-    ...transfers.filter(
-      (current) =>
-        current.id !== transfer.id || current.origem !== transfer.origem,
-    ),
+    ...transfers.filter((current) => current.id !== transfer.id),
   ];
   const serializedTransfers = JSON.stringify(updatedTransfers);
   window.localStorage.setItem(storageKey, serializedTransfers);
@@ -140,7 +113,7 @@ export function mergePixTransfers(
 ) {
   const byId = new Map(
     [...initialTransfers, ...localTransfers].map((transfer) => [
-      `${transfer.origem}:${transfer.id}`,
+      transfer.id,
       transfer,
     ]),
   );

@@ -4,8 +4,6 @@ export type StatusPix =
   | "CONCLUIDA"
   | "CANCELADA";
 
-export type PixTransferOrigin = "REAL" | "SIMULADA";
-
 export interface TransacaoPix {
   id: string;
   contaOrigem: string;
@@ -15,8 +13,6 @@ export interface TransacaoPix {
   status: StatusPix;
   dataHoraSolicitacao: string;
   dataHoraConfirmacao: string | null;
-  origem: PixTransferOrigin;
-  simulacaoAltoRisco: boolean;
 }
 
 export type PixKeyType = "CPF" | "E-MAIL" | "TELEFONE";
@@ -155,8 +151,6 @@ const recentTransferMocks: PixRecentTransferMock[] = [
     status: "CONCLUIDA",
     destinatarioNome: "João Silva",
     direcao: "ENVIADO",
-    origem: "SIMULADA",
-    simulacaoAltoRisco: false,
     diasAtras: 0,
     hora: 10,
     minuto: 42,
@@ -170,8 +164,6 @@ const recentTransferMocks: PixRecentTransferMock[] = [
     status: "CONCLUIDA",
     destinatarioNome: "Maria Souza",
     direcao: "RECEBIDO",
-    origem: "SIMULADA",
-    simulacaoAltoRisco: false,
     diasAtras: 1,
     hora: 16,
     minuto: 18,
@@ -185,8 +177,6 @@ const recentTransferMocks: PixRecentTransferMock[] = [
     status: "AGUARDANDO_CONFIRMACAO",
     destinatarioNome: "Ana Beatriz Lima",
     direcao: "ENVIADO",
-    origem: "SIMULADA",
-    simulacaoAltoRisco: true,
     diasAtras: 1,
     hora: 9,
     minuto: 5,
@@ -200,8 +190,6 @@ const recentTransferMocks: PixRecentTransferMock[] = [
     status: "CONCLUIDA",
     destinatarioNome: "Maria Souza",
     direcao: "ENVIADO",
-    origem: "SIMULADA",
-    simulacaoAltoRisco: false,
     diasAtras: 3,
     hora: 14,
     minuto: 2,

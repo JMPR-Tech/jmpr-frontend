@@ -60,11 +60,6 @@ export function SecurityAlertDetailsModal({
           <p className="text-xs font-medium text-muted-foreground">
             Detalhes do alerta
           </p>
-          {alert.origem === "SIMULADA" ? (
-            <p className="mt-1 text-xs font-medium text-primary">
-              Simulação de demonstração
-            </p>
-          ) : null}
           <h2
             id="security-alert-dialog-title"
             className="mt-1 text-lg font-semibold tracking-tight"

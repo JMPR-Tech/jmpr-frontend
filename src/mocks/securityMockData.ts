@@ -1,7 +1,4 @@
-import type {
-  PixRecentTransfer,
-  PixTransferOrigin,
-} from "@/mocks/pixMockData";
+import type { PixRecentTransfer } from "@/mocks/pixMockData";
 
 export type SecurityAlertStatus = "PENDENTE" | "RESOLVIDO";
 export type SecurityAlertType =
@@ -23,7 +20,6 @@ export interface SecurityAlertMock {
   status: SecurityAlertStatus;
   transactionId: string | null;
   resolution: SecurityResolution;
-  origem: PixTransferOrigin;
 }
 
 export type SecurityGuidanceId =
@@ -97,7 +93,6 @@ export function createSecurityAlertMocks(
       status: "RESOLVIDO",
       transactionId: null,
       resolution: "CANCELADA",
-      origem: "SIMULADA",
     },
   ];
 
@@ -107,12 +102,11 @@ export function createSecurityAlertMocks(
       type: "PIX_PAUSE",
       title: "Pix pausado para verificação",
       description:
-        "Simulação de Pix pausado para verificação. Nenhuma confirmação ou movimentação de saldo real ocorreu.",
+        "Pix de alto risco aguardando verificação. Nenhuma confirmação ou movimentação de saldo ocorreu.",
       dataHora: pendingTransfer.dataHoraSolicitacao,
       status: "PENDENTE",
       transactionId: pendingTransfer.id,
       resolution: null,
-      origem: "SIMULADA",
     });
   }
 

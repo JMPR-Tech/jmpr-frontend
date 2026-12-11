@@ -47,14 +47,12 @@ type SecurityCenterAction =
   {
     type: "transition-pix";
     transferId: string;
-    origin: PixRecentTransfer["origem"];
     nextStatus: Exclude<StatusPix, "AGUARDANDO_VERIFICACAO">;
     updatedAt: string;
   };
 
 type ActivePixDialog = {
   transferId: string;
-  origin: PixRecentTransfer["origem"];
   step: PixConfirmationStep;
 };
 
@@ -83,7 +81,7 @@ function getUpdatedAlert(
   const resolution: SecurityResolution = status;
 
   return {
-    id: `alerta-${transfer.origem}-${transfer.id}`,
+    id: `alerta-${transfer.id}`,
     type: cancelled
       ? "CANCELLED_TRANSFER"
       : completed
@@ -95,35 +93,29 @@ function getUpdatedAlert(
         ? "Pix concluído"
         : "Pix aguardando confirmação",
     description: cancelled
-      ? transfer.origem === "SIMULADA"
-        ? "O estado demonstrativo foi atualizado para CANCELADA. Nenhum saldo real foi movimentado."
-        : "O Pix foi cancelado. Nenhum saldo foi movimentado."
+      ? "O Pix foi cancelado. Nenhum saldo foi movimentado."
       : completed
-        ? transfer.origem === "SIMULADA"
-          ? "O estado demonstrativo foi atualizado para CONCLUIDA. Nenhuma operação foi enviada à API."
-          : ""
+        ? ""
         : "",
     dataHora: updatedAt,
     status: "RESOLVIDO",
     transactionId: transfer.id,
     resolution,
-    origem: transfer.origem,
   };
 }
 
 function getTransferAlert(transfer: PixRecentTransfer): SecurityAlertMock {
   if (transfer.status === "AGUARDANDO_VERIFICACAO") {
     return {
-      id: `alerta-${transfer.origem}-${transfer.id}`,
+      id: `alerta-${transfer.id}`,
       type: "PIX_PAUSE",
       title: "Pix pausado para verificação",
       description:
-        "Simulação de Pix pausado para verificação. Nenhuma confirmação ou movimentação de saldo real ocorreu.",
+        "Pix aguardando verificação. Nenhuma confirmação ou movimentação de saldo ocorreu.",
       dataHora: transfer.dataHoraSolicitacao,
       status: "PENDENTE",
       transactionId: transfer.id,
       resolution: null,
-      origem: transfer.origem,
     };
   }
 
@@ -139,8 +131,7 @@ function securityCenterReducer(
   action: SecurityCenterAction,
 ): SecurityCenterState {
   const transfer = state.transfers.find(
-    (current) =>
-      current.id === action.transferId && current.origem === action.origin,
+    (current) => current.id === action.transferId,
   );
 
   if (
@@ -162,16 +153,12 @@ function securityCenterReducer(
     action.updatedAt,
   );
   const hasMatchingAlert = state.alerts.some(
-    (alert) =>
-      alert.transactionId === transfer.id &&
-      alert.origem === transfer.origem,
+    (alert) => alert.transactionId === transfer.id,
   );
 
   return {
     transfers: state.transfers.map((current) =>
-      current.id === transfer.id && current.origem === transfer.origem
-        ? updatedTransfer
-        : current,
+      current.id === transfer.id ? updatedTransfer : current,
     ),
     alerts: sortAlerts(
       hasMatchingAlert
@@ -200,9 +187,7 @@ export function SecurityCenter({
     () =>
       storedTransfers.filter(
         (transfer) =>
-          transfer.origem === "SIMULADA" &&
-          (transfer.simulacaoAltoRisco ||
-            transfer.valor >= pixMockData.risk.highRiskAmountThreshold),
+          transfer.valor >= pixMockData.risk.highRiskAmountThreshold,
       ),
     [storedTransfers],
   );
@@ -216,9 +201,7 @@ export function SecurityCenter({
         ...state.alerts.filter(
           (alert) =>
             !localSecurityTransfers.some(
-              (transfer) =>
-                transfer.id === alert.transactionId &&
-                transfer.origem === alert.origem,
+              (transfer) => transfer.id === alert.transactionId,
             ),
         ),
         ...localSecurityTransfers.map(getTransferAlert),
@@ -239,16 +222,12 @@ export function SecurityCenter({
     alerts.find((alert) => alert.id === selectedAlertId) ?? null;
   const selectedAlertTransfer = selectedAlert?.transactionId
     ? transfers.find(
-        (transfer) =>
-          transfer.id === selectedAlert.transactionId &&
-          transfer.origem === selectedAlert.origem,
+        (transfer) => transfer.id === selectedAlert.transactionId,
       ) ?? null
     : null;
   const selectedTransfer = activePixDialog
     ? transfers.find(
-        (transfer) =>
-          transfer.id === activePixDialog.transferId &&
-          transfer.origem === activePixDialog.origin,
+        (transfer) => transfer.id === activePixDialog.transferId,
       ) ?? null
     : null;
 
@@ -263,21 +242,16 @@ export function SecurityCenter({
   const transitionTransfer = useCallback(
     (
       transferId: string,
-      origin: PixRecentTransfer["origem"],
       nextStatus: Exclude<StatusPix, "AGUARDANDO_VERIFICACAO">,
     ) => {
       const currentTransfer = transfers.find(
-        (transfer) =>
-          transfer.id === transferId && transfer.origem === origin,
+        (transfer) => transfer.id === transferId,
       );
       if (
         !currentTransfer ||
         !allowedPixTransitions[currentTransfer.status].includes(nextStatus)
       ) {
         return;
-      }
-      if (currentTransfer.origem !== "SIMULADA") {
-        throw new Error("Operações reais não podem ser alteradas pela demonstração.");
       }
 
       const updatedAt = new Date().toISOString();
@@ -290,7 +264,6 @@ export function SecurityCenter({
       dispatch({
         type: "transition-pix",
         transferId,
-        origin,
         nextStatus,
         updatedAt,
       });
@@ -306,14 +279,9 @@ export function SecurityCenter({
       return;
     }
 
-    transitionTransfer(
-      selectedTransfer.id,
-      selectedTransfer.origem,
-      "AGUARDANDO_CONFIRMACAO",
-    );
+    transitionTransfer(selectedTransfer.id, "AGUARDANDO_CONFIRMACAO");
     setActivePixDialog({
       transferId: selectedTransfer.id,
-      origin: selectedTransfer.origem,
       step: "final-confirmation",
     });
   }, [selectedTransfer, setActivePixDialog, transitionTransfer]);
@@ -326,14 +294,9 @@ export function SecurityCenter({
       return;
     }
 
-    transitionTransfer(
-      selectedTransfer.id,
-      selectedTransfer.origem,
-      "CONCLUIDA",
-    );
+    transitionTransfer(selectedTransfer.id, "CONCLUIDA");
     setActivePixDialog({
       transferId: selectedTransfer.id,
-      origin: selectedTransfer.origem,
       step: "success",
     });
   }, [selectedTransfer, setActivePixDialog, transitionTransfer]);
@@ -348,14 +311,9 @@ export function SecurityCenter({
       return;
     }
 
-    transitionTransfer(
-      selectedTransfer.id,
-      selectedTransfer.origem,
-      "CANCELADA",
-    );
+    transitionTransfer(selectedTransfer.id, "CANCELADA");
     setActivePixDialog({
       transferId: selectedTransfer.id,
-      origin: selectedTransfer.origem,
       step: "success",
     });
   }, [selectedTransfer, setActivePixDialog, transitionTransfer]);
@@ -367,7 +325,6 @@ export function SecurityCenter({
 
     setActivePixDialog({
       transferId: selectedTransfer.id,
-      origin: selectedTransfer.origem,
       step:
         selectedTransfer.status === "AGUARDANDO_CONFIRMACAO"
           ? "cancel-confirmation"
@@ -382,7 +339,6 @@ export function SecurityCenter({
     ) {
       setActivePixDialog({
         transferId: selectedTransfer.id,
-        origin: selectedTransfer.origem,
         step: "final-confirmation",
       });
       return;
@@ -406,28 +362,24 @@ export function SecurityCenter({
         onCancelVerification={(transfer) =>
           setActivePixDialog({
             transferId: transfer.id,
-            origin: transfer.origem,
             step: "cancel-verification",
           })
         }
         onReviewVerification={(transfer) =>
           setActivePixDialog({
             transferId: transfer.id,
-            origin: transfer.origem,
             step: "verification-review",
           })
         }
         onCancelConfirmation={(transfer) =>
           setActivePixDialog({
             transferId: transfer.id,
-            origin: transfer.origem,
             step: "cancel-confirmation",
           })
         }
         onConfirmPix={(transfer) =>
           setActivePixDialog({
             transferId: transfer.id,
-            origin: transfer.origem,
             step: "final-confirmation",
           })
         }
