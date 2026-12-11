@@ -17,7 +17,6 @@ import { cadastrarCliente } from "@/services/clienteService";
 import { getApiErrorMessage } from "@/lib/api";
 import {
   CPF_RULE_MESSAGE,
-  PASSWORD_LENGTH,
   PASSWORD_RULE_MESSAGE,
   digitsOnly,
   formatCpf,
@@ -26,7 +25,6 @@ import {
   isValidPassword,
   isValidPhone,
   phoneDigits,
-  sanitizePassword,
 } from "@/lib/validacoes";
 
 type SignupFields = {
@@ -393,11 +391,9 @@ export function SignupForm() {
             type={visible ? "text" : "password"}
             value={fields[field]}
             onChange={(event) =>
-              updateField(field, sanitizePassword(event.target.value))
+              updateField(field, event.target.value)
             }
             autoComplete="new-password"
-            inputMode="numeric"
-            maxLength={PASSWORD_LENGTH}
             aria-invalid={Boolean(error)}
             aria-describedby={
               error
@@ -431,7 +427,7 @@ export function SignupForm() {
             id="signup-password-help"
             className="mt-1.5 text-xs leading-4 text-muted-foreground"
           >
-            Exatamente 8 dígitos, somente números.
+            Mínimo de 8 caracteres.
           </p>
         ) : null}
         {error ? (
