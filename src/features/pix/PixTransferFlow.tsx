@@ -25,9 +25,13 @@ import { removeCurrentPixOperation, saveCurrentPixOperation } from "@/lib/curren
 import { ApiError, getApiErrorMessage } from "@/lib/api";
 import {
   CPF_RULE_MESSAGE,
+  PHONE_RULE_MESSAGE,
   digitsOnly,
   formatCpf,
+  formatPhone,
   isValidCpf,
+  isValidPhone,
+  phoneDigits,
 } from "@/lib/validacoes";
 import {
   cancelarPix,
@@ -219,8 +223,14 @@ export function PixTransferFlow() {
   const accountId = account?.id;
   const amount = parseAmount(amountValue);
   const keyIsCpf = keyType === "CPF";
-  const keyFormatError =
-    keyIsCpf && keyValue.trim() && !isValidCpf(keyValue) ? CPF_RULE_MESSAGE : "";
+  const keyIsPhone = keyType === "TELEFONE";
+  const keyFormatError = !keyValue.trim()
+    ? ""
+    : keyIsCpf && !isValidCpf(keyValue)
+      ? CPF_RULE_MESSAGE
+      : keyIsPhone && !isValidPhone(keyValue)
+        ? PHONE_RULE_MESSAGE
+        : "";
   const keyError = showValidationErrors
     ? !keyValue.trim()
       ? "Informe uma chave Pix."
@@ -258,7 +268,11 @@ export function PixTransferFlow() {
     const request: PixRequestDTO = {
       contaOrigemId: accountId,
       tipoChavePix: apiKeyType[keyType],
-      chavePix: keyIsCpf ? digitsOnly(keyValue) : keyValue.trim(),
+      chavePix: keyIsCpf
+        ? digitsOnly(keyValue)
+        : keyIsPhone
+          ? phoneDigits(keyValue)
+          : keyValue.trim(),
       valor: amount,
       ...(description.trim() ? { descricao: description.trim() } : {}),
     };
@@ -475,10 +489,12 @@ export function PixTransferFlow() {
                     setKeyValue(
                       keyIsCpf
                         ? formatCpf(event.target.value)
-                        : event.target.value,
+                        : keyIsPhone
+                          ? formatPhone(event.target.value)
+                          : event.target.value,
                     )
                   }
-                  inputMode={keyIsCpf ? "numeric" : undefined}
+                  inputMode={keyIsCpf ? "numeric" : keyIsPhone ? "tel" : undefined}
                   maxLength={keyIsCpf ? 14 : undefined}
                   placeholder={
                     keyType === "CPF"
