@@ -3,12 +3,12 @@
 import { useCallback, useState } from "react";
 import { LogOut, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useCustomerAccount } from "@/components/accounts/CustomerAccountProvider";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
 import { SecurityToggle } from "@/features/security/SecurityToggle";
 import { SecurityDialog } from "@/features/security/SecurityDialog";
 import { ProtectionSchedule } from "@/features/security/ProtectionSchedule";
 import { ProtectionSettings } from "@/features/security/ProtectionSettings";
-import { accountMockData, type PixKeyType } from "@/mocks/accountMockData";
 
 function getInitials(name: string) {
   return name
@@ -20,22 +20,41 @@ function getInitials(name: string) {
     .toLocaleUpperCase("pt-BR");
 }
 
-function getPixKeyValue(type: PixKeyType) {
-  return accountMockData.demonstration.pixKeys.find(
-    (key) => key.type === type,
-  )?.value;
-}
-
-const contactFields = [
-  { label: "E-mail", value: getPixKeyValue("E-mail") },
-  { label: "CPF", value: getPixKeyValue("CPF") },
-  { label: "Telefone", value: getPixKeyValue("Celular") },
-].filter(({ value }) => value);
-
 export function SettingsView() {
   const { hideBalances, setHideBalances } = usePreferences();
+  const {
+    customer,
+    customerStatus,
+    customerError,
+    account,
+    accountStatus,
+    accountError,
+    refresh,
+  } = useCustomerAccount();
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const [logoutNotice, setLogoutNotice] = useState("");
+  const customerName =
+    customer?.nomeCompleto ??
+    (customerStatus === "loading"
+      ? "Carregando dados..."
+      : customerStatus === "missing-id"
+        ? "Cliente não identificado"
+        : "Dados indisponíveis");
+  const accountNumber =
+    account?.numeroConta ??
+    (accountStatus === "loading"
+      ? "Carregando dados..."
+      : accountStatus === "not-found"
+        ? "Conta não encontrada"
+        : "Não informada pela API");
+  const contactFields = [
+    { label: "E-mail", value: customer?.email ?? "Não informado pela API" },
+    { label: "CPF", value: customer?.cpf ?? "Não informado pela API" },
+    {
+      label: "Telefone",
+      value: customer?.telefone ?? "Não informado pela API",
+    },
+  ];
 
   const closeLogoutDialog = useCallback(() => {
     setLogoutDialogOpen(false);
@@ -64,20 +83,56 @@ export function SettingsView() {
         >
           Dados da conta
         </h2>
+        {customerStatus === "missing-id" ? (
+          <p
+            role="status"
+            className="mt-3 rounded-xl border border-border bg-white px-4 py-3 text-sm text-muted-foreground"
+          >
+            Não há um cliente identificado nesta sessão. Os dados pessoais não
+            foram carregados.
+          </p>
+        ) : null}
+        {customerStatus === "not-found" ||
+        customerStatus === "error" ||
+        accountStatus === "error" ? (
+          <div
+            role="alert"
+            className="mt-3 rounded-xl border border-destructive/20 bg-white px-4 py-3 text-sm text-destructive"
+          >
+            {customerError ?? accountError}
+            <button
+              type="button"
+              onClick={refresh}
+              className="ml-3 min-h-9 font-semibold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        ) : null}
+        {accountStatus === "not-found" ? (
+          <p
+            role="status"
+            className="mt-3 rounded-xl border border-border bg-white px-4 py-3 text-sm text-muted-foreground"
+          >
+            Não foi encontrada uma conta vinculada a este cliente.
+          </p>
+        ) : null}
         <div className="mt-3 rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-7">
           <div className="flex min-w-0 items-center gap-4">
             <span
               aria-hidden="true"
               className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-lg font-semibold text-primary"
             >
-              {getInitials(accountMockData.customer.nomeCompleto)}
+              {customer?.nomeCompleto
+                ? getInitials(customer.nomeCompleto)
+                : "—"}
             </span>
             <div className="min-w-0">
               <p className="text-xs font-medium text-muted-foreground">
                 Titular da conta
               </p>
               <h3 className="mt-1 break-words text-base font-semibold sm:text-lg">
-                {accountMockData.customer.nomeCompleto}
+                {customerName}
               </h3>
             </div>
           </div>
@@ -88,7 +143,7 @@ export function SettingsView() {
                 Agência
               </dt>
               <dd className="mt-1 text-sm font-semibold">
-                {accountMockData.demonstration.agency}
+                Não informada pela API
               </dd>
             </div>
             <div>
@@ -96,7 +151,7 @@ export function SettingsView() {
                 Número da conta
               </dt>
               <dd className="mt-1 text-sm font-semibold">
-                {accountMockData.account.numeroConta}
+                {accountNumber}
               </dd>
             </div>
           </dl>

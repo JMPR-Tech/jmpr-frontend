@@ -7,11 +7,11 @@ import {
   PauseCircle,
   ReceiptText,
   ShieldCheck,
-  WalletCards,
   type LucideIcon,
 } from "lucide-react";
 import { MoneyAmount } from "@/components/preferences/MoneyAmount";
-import { DashboardAccountBalances } from "@/features/dashboard/DashboardAccountBalances";
+import { DashboardAccountSummary } from "@/features/dashboard/DashboardAccountSummary";
+import { DashboardWelcome } from "@/features/dashboard/DashboardWelcome";
 import { dashboardMockData } from "@/features/dashboard/mockData";
 
 const quickActions: {
@@ -78,47 +78,13 @@ function QuickAction({
 export default function DashboardPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-7 sm:space-y-8">
-      <section aria-labelledby="dashboard-title">
-        <h1
-          id="dashboard-title"
-          className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
-        >
-          Olá, {dashboardMockData.customer.name}!{" "}
-          <span aria-hidden="true">👋</span>
-        </h1>
-      </section>
+      <DashboardWelcome />
 
-      <section aria-labelledby="account-card-title">
-        <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-[#183c3b] p-5 text-primary-foreground shadow-lg shadow-primary/15 sm:p-8">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm font-medium text-white/75">
-                Sua conta digital
-              </p>
-              <h2
-                id="account-card-title"
-                className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl"
-              >
-                Conta Jumper Guard
-              </h2>
-            </div>
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 sm:size-12">
-              <WalletCards aria-hidden="true" className="size-6" />
-            </span>
-          </div>
-
-          <p className="mt-5 text-sm font-semibold tracking-[0.12em] text-white/85">
-            {dashboardMockData.account.maskedNumber}
-          </p>
-
-          <DashboardAccountBalances
-            availableBalance={dashboardMockData.account.availableBalance}
-            awaitingVerification={
-              dashboardMockData.account.awaitingVerification
-            }
-          />
-        </div>
-      </section>
+      <DashboardAccountSummary
+        awaitingVerification={
+          dashboardMockData.account.awaitingVerification
+        }
+      />
 
       <section aria-labelledby="quick-actions-title">
         <h2
@@ -170,6 +136,9 @@ export default function DashboardPage() {
             {dashboardMockData.cashFlow.periodLabel}
           </p>
         </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Valores demonstrativos; movimentações reais ainda não estão integradas.
+        </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <article className="rounded-2xl border border-border bg-background p-5 sm:p-6">
             <div className="flex items-center gap-3">
@@ -210,7 +179,7 @@ export default function DashboardPage() {
               Últimas movimentações
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Suas atividades recentes
+              Dados demonstrativos; extrato real ainda não integrado.
             </p>
           </div>
           <Link
