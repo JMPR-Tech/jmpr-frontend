@@ -15,6 +15,12 @@ import { Button } from "@/components/ui/button";
 import { saveCurrentClientId } from "@/lib/currentClient";
 import { cadastrarCliente } from "@/services/clienteService";
 import { getApiErrorMessage } from "@/lib/api";
+import {
+  PASSWORD_LENGTH,
+  PASSWORD_RULE_MESSAGE,
+  isValidPassword,
+  sanitizePassword,
+} from "@/lib/validacoes";
 
 type SignupFields = {
   fullName: string;
@@ -238,13 +244,8 @@ function validateFields(fields: SignupFields): SignupErrors {
   if (fields.state && !validStates.has(fields.state.toUpperCase())) {
     errors.state = "Informe uma UF válida.";
   }
-  if (
-    fields.password &&
-    (fields.password.length < 8 ||
-      !/[A-Za-zÀ-ÿ]/.test(fields.password) ||
-      !/\d/.test(fields.password))
-  ) {
-    errors.password = "Use ao menos 8 caracteres, com letras e números.";
+  if (fields.password && !isValidPassword(fields.password)) {
+    errors.password = PASSWORD_RULE_MESSAGE;
   }
   if (
     fields.passwordConfirmation &&
@@ -433,8 +434,12 @@ export function SignupForm() {
             name={field}
             type={visible ? "text" : "password"}
             value={fields[field]}
-            onChange={(event) => updateField(field, event.target.value)}
-            autoComplete={isPassword ? "new-password" : "new-password"}
+            onChange={(event) =>
+              updateField(field, sanitizePassword(event.target.value))
+            }
+            autoComplete="new-password"
+            inputMode="numeric"
+            maxLength={PASSWORD_LENGTH}
             aria-invalid={Boolean(error)}
             aria-describedby={
               error
@@ -468,7 +473,7 @@ export function SignupForm() {
             id="signup-password-help"
             className="mt-1.5 text-xs leading-4 text-muted-foreground"
           >
-            Ao menos 8 caracteres, com letras e números.
+            Exatamente 8 dígitos, somente números.
           </p>
         ) : null}
         {error ? (
