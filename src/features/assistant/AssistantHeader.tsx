@@ -20,12 +20,8 @@ export function AssistantHeader() {
         </div>
       </div>
 
-      <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
-        <span
-          aria-hidden="true"
-          className="size-1.5 rounded-full bg-emerald-600"
-        />
-        Disponível
+      <span className="ml-auto inline-flex shrink-0 items-center rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-muted-foreground">
+        Assistente virtual
       </span>
     </header>
   );

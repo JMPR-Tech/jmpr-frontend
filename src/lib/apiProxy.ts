@@ -1,3 +1,5 @@
+import { isUuid } from "@/lib/uuid";
+
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ||
   "https://jumperguard-backend.onrender.com"
@@ -5,11 +7,7 @@ const API_URL = (
   .trim()
   .replace(/\/+$/, "");
 
-export function isUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-    value,
-  );
-}
+export { isUuid };
 
 export async function proxyApiRequest(request: Request, path: string) {
   const targetUrl = new URL(path, `${API_URL}/`);
