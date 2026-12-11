@@ -2,21 +2,16 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, TrendingDown, TrendingUp } from "lucide-react";
-import type {
-  Movimentacao,
-  NaturezaMovimentacao,
-} from "@/mocks/statementMockData";
+import type { Movimentacao, NaturezaMovimentacao } from "@/types/movimentacao";
 import { MoneyAmount } from "@/components/preferences/MoneyAmount";
+import { useMovimentacoes } from "@/hooks/useMovimentacoes";
 import {
   formatDateTime,
+  getLastDaysDateRange,
   getNatureLabel,
   getTransactionLabel,
 } from "@/features/statement/statementFormatting";
 import { TransactionDetailsModal } from "@/features/statement/TransactionDetailsModal";
-
-type StatementViewProps = {
-  transactions: Movimentacao[];
-};
 
 type NatureFilter = "TODAS" | NaturezaMovimentacao;
 type PeriodFilter = "7" | "30" | "90" | "CUSTOM";
@@ -53,12 +48,14 @@ function sumByNature(
 ) {
   return transactions.reduce(
     (total, transaction) =>
-      transaction.natureza === nature ? total + transaction.valor : total,
+      transaction.natureza === nature
+        ? total + Math.abs(transaction.valor)
+        : total,
     0,
   );
 }
 
-export function StatementView({ transactions }: StatementViewProps) {
+export function StatementView() {
   const [natureFilter, setNatureFilter] = useState<NatureFilter>("TODAS");
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>("30");
   const [startDate, setStartDate] = useState("");
@@ -66,11 +63,33 @@ export function StatementView({ transactions }: StatementViewProps) {
   const [selectedTransaction, setSelectedTransaction] =
     useState<Movimentacao | null>(null);
 
+  const dateRange = useMemo(() => {
+    if (periodFilter === "CUSTOM") {
+      return {
+        dataInicio: startDate || undefined,
+        dataFim: endDate || undefined,
+      };
+    }
+
+    return getLastDaysDateRange(Number(periodFilter));
+  }, [endDate, periodFilter, startDate]);
+
   const invalidDateRange =
     periodFilter === "CUSTOM" &&
     startDate !== "" &&
     endDate !== "" &&
     startDate > endDate;
+  const {
+    accountId,
+    error,
+    movimentacoes: transactions,
+    refresh,
+    status,
+  } = useMovimentacoes(
+    dateRange.dataInicio,
+    dateRange.dataFim,
+    !invalidDateRange,
+  );
 
   const filteredTransactions = useMemo(() => {
     if (invalidDateRange) {
@@ -111,6 +130,35 @@ export function StatementView({ transactions }: StatementViewProps) {
 
   return (
     <>
+      {status === "loading" ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Carregando movimentações...
+        </p>
+      ) : null}
+      {status === "account-unidentified" ? (
+        <p role="alert" className="text-sm text-destructive">
+          Cliente não identificado nesta sessão. Não foi possível consultar a
+          conta.
+        </p>
+      ) : null}
+      {status === "account-unavailable" ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error ?? "Conta não identificada ou indisponível."}
+        </p>
+      ) : null}
+      {status === "error" ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={refresh}
+            className="min-h-9 rounded-lg px-2 font-semibold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      ) : null}
+
       <section
         aria-label="Resumo financeiro"
         className="grid gap-3 sm:grid-cols-2 sm:gap-4"
@@ -125,9 +173,13 @@ export function StatementView({ transactions }: StatementViewProps) {
             </p>
           </div>
           <p className="mt-4 text-2xl font-semibold tracking-tight text-emerald-700 sm:text-3xl">
-            <MoneyAmount
-              value={sumByNature(filteredTransactions, "ENTRADA")}
-            />
+            {status === "ready" ? (
+              <MoneyAmount
+                value={sumByNature(filteredTransactions, "ENTRADA")}
+              />
+            ) : (
+              "—"
+            )}
           </p>
         </article>
 
@@ -139,7 +191,13 @@ export function StatementView({ transactions }: StatementViewProps) {
             <p className="text-sm font-medium text-muted-foreground">Saídas</p>
           </div>
           <p className="mt-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            <MoneyAmount value={sumByNature(filteredTransactions, "SAIDA")} />
+            {status === "ready" ? (
+              <MoneyAmount
+                value={sumByNature(filteredTransactions, "SAIDA")}
+              />
+            ) : (
+              "—"
+            )}
           </p>
         </article>
       </section>
@@ -250,14 +308,17 @@ export function StatementView({ transactions }: StatementViewProps) {
             aria-live="polite"
             className="mt-4 text-xs text-muted-foreground"
           >
-            {filteredTransactions.length}{" "}
-            {filteredTransactions.length === 1
-              ? "movimentação encontrada"
-              : "movimentações encontradas"}
+            {status === "ready"
+              ? `${filteredTransactions.length} ${
+                  filteredTransactions.length === 1
+                    ? "movimentação encontrada"
+                    : "movimentações encontradas"
+                }`
+              : " "}
           </p>
         </div>
 
-        {filteredTransactions.length > 0 ? (
+        {status === "ready" && filteredTransactions.length > 0 ? (
           <ul className="divide-y divide-border px-4 sm:px-7">
             {filteredTransactions.map((transaction) => {
               const isIncoming = transaction.natureza === "ENTRADA";
@@ -297,23 +358,30 @@ export function StatementView({ transactions }: StatementViewProps) {
                       }`}
                     >
                       {isIncoming ? "+" : "-"}
-                      <MoneyAmount value={transaction.valor} />
+                      <MoneyAmount value={Math.abs(transaction.valor)} />
                     </span>
                   </button>
                 </li>
               );
             })}
           </ul>
-        ) : (
+        ) : status === "ready" ? (
           <p className="px-5 py-10 text-center text-sm text-muted-foreground">
             Nenhuma movimentação encontrada para os filtros selecionados.
+          </p>
+        ) : (
+          <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+            {status === "loading"
+              ? "Carregando movimentações..."
+              : "Movimentações indisponíveis."}
           </p>
         )}
       </section>
 
-      {selectedTransaction ? (
+      {selectedTransaction && accountId ? (
         <TransactionDetailsModal
           transaction={selectedTransaction}
+          contaId={accountId}
           onClose={closeModal}
         />
       ) : null}

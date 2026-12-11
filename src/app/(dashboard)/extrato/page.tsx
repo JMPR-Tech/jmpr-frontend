@@ -1,7 +1,5 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { StatementView } from "@/features/statement/StatementView";
-import { createStatementMockData } from "@/mocks/statementMockData";
 
 export default function ExtratoPage() {
   return (
@@ -19,14 +17,8 @@ export default function ExtratoPage() {
           </p>
         }
       >
-        <CurrentStatement />
+        <StatementView />
       </Suspense>
     </div>
   );
-}
-
-async function CurrentStatement() {
-  await connection();
-
-  return <StatementView transactions={createStatementMockData()} />;
 }
