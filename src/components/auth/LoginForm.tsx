@@ -5,6 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  PASSWORD_LENGTH,
+  PASSWORD_RULE_MESSAGE,
+  isValidPassword,
+  sanitizePassword,
+} from "@/lib/validacoes";
 
 type LoginErrors = {
   email?: string;
@@ -12,7 +18,6 @@ type LoginErrors = {
 };
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const passwordPattern = /^[0-9]{8}$/;
 
 export function LoginForm() {
   const router = useRouter();
@@ -37,8 +42,8 @@ export function LoginForm() {
       nextErrors.email = "Informe um e-mail válido.";
     }
 
-    if (!passwordPattern.test(password)) {
-      nextErrors.password = "A senha deve conter exatamente 8 dígitos numéricos.";
+    if (!isValidPassword(password)) {
+      nextErrors.password = PASSWORD_RULE_MESSAGE;
     }
 
     setErrors(nextErrors);
@@ -137,6 +142,7 @@ export function LoginForm() {
               type={passwordVisible ? "text" : "password"}
               autoComplete="current-password"
               inputMode="numeric"
+              maxLength={PASSWORD_LENGTH}
               required
               placeholder="Digite sua senha"
               aria-invalid={Boolean(errors.password)}
@@ -144,7 +150,13 @@ export function LoginForm() {
                 errors.password ? "login-password-error" : undefined
               }
               onKeyDown={handleFieldKeyDown}
-              onChange={() => clearFieldState("password")}
+              onChange={(event) => {
+                const sanitized = sanitizePassword(event.target.value);
+                if (sanitized !== event.target.value) {
+                  event.target.value = sanitized;
+                }
+                clearFieldState("password");
+              }}
               className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-sm outline-none placeholder:text-muted-foreground/80"
             />
             <button
