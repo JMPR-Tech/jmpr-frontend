@@ -16,8 +16,12 @@ import { saveCurrentClientId } from "@/lib/currentClient";
 import { cadastrarCliente } from "@/services/clienteService";
 import { getApiErrorMessage } from "@/lib/api";
 import {
+  CPF_RULE_MESSAGE,
   PASSWORD_LENGTH,
   PASSWORD_RULE_MESSAGE,
+  digitsOnly,
+  formatCpf,
+  isValidCpf,
   isValidPassword,
   sanitizePassword,
 } from "@/lib/validacoes";
@@ -100,18 +104,6 @@ const benefits = [
   },
 ];
 
-function digitsOnly(value: string) {
-  return value.replace(/\D/g, "");
-}
-
-function formatCpf(value: string) {
-  const digits = digitsOnly(value).slice(0, 11);
-  return digits
-    .replace(/(\d{3})(\d)/, "$1.$2")
-    .replace(/(\d{3})(\d)/, "$1.$2")
-    .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-}
-
 function formatBirthDate(value: string) {
   const digits = digitsOnly(value).slice(0, 8);
   return digits
@@ -137,27 +129,6 @@ function formatPostalCode(value: string) {
   return digits.length > 5
     ? `${digits.slice(0, 5)}-${digits.slice(5)}`
     : digits;
-}
-
-function isValidCpf(value: string) {
-  const cpf = digitsOnly(value);
-  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) {
-    return false;
-  }
-
-  const calculateDigit = (length: number) => {
-    let sum = 0;
-    for (let index = 0; index < length; index += 1) {
-      sum += Number(cpf[index]) * (length + 1 - index);
-    }
-    const remainder = (sum * 10) % 11;
-    return remainder === 10 ? 0 : remainder;
-  };
-
-  return (
-    calculateDigit(9) === Number(cpf[9]) &&
-    calculateDigit(10) === Number(cpf[10])
-  );
 }
 
 function isValidBirthDate(value: string) {
@@ -224,7 +195,7 @@ function validateFields(fields: SignupFields): SignupErrors {
   }
 
   if (fields.cpf && !isValidCpf(fields.cpf)) {
-    errors.cpf = "Informe um CPF válido.";
+    errors.cpf = CPF_RULE_MESSAGE;
   }
   if (fields.birthDate && !isValidBirthDate(fields.birthDate)) {
     errors.birthDate = "Informe uma data válida no formato dd/mm/aaaa.";
