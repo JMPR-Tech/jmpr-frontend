@@ -1,4 +1,4 @@
-import { apiClient } from "@/lib/api";
+import { ApiError, apiClient } from "@/lib/api";
 import type { LoginRequestDTO, LoginResponseDTO } from "@/types/auth";
 
 export async function entrar(
@@ -13,4 +13,22 @@ export async function entrar(
 
 export async function sair(): Promise<void> {
   await apiClient.post("/api/auth/logout");
+}
+
+// Cliente da sessão aberta no backend (cookie do login), ou null se não houver.
+// Tenta duas vezes: a hospedagem gratuita às vezes derruba a conexão (502).
+export async function buscarSessao(): Promise<LoginResponseDTO | null> {
+  for (let tentativa = 1; ; tentativa += 1) {
+    try {
+      const response = await apiClient.get<LoginResponseDTO>("/api/auth/me");
+      return response.data;
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 401) {
+        return null;
+      }
+      if (tentativa >= 2 || !(error instanceof ApiError) || error.status !== 502) {
+        throw error;
+      }
+    }
+  }
 }
