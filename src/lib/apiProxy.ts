@@ -22,10 +22,15 @@ export async function proxyApiRequest(request: Request, path: string) {
   if (accept) {
     headers.set("accept", accept);
   }
-  // Repassa o cookie da sessão do login (JSESSIONID) para o backend.
-  const cookie = request.headers.get("cookie");
-  if (cookie) {
-    headers.set("cookie", cookie);
+  // Repassa ao backend só o cookie da sessão do login (JSESSIONID);
+  // os demais cookies do domínio do front não saem daqui.
+  const sessionCookie = request.headers
+    .get("cookie")
+    ?.split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("JSESSIONID="));
+  if (sessionCookie) {
+    headers.set("cookie", sessionCookie);
   }
 
   let upstreamResponse: Response;
