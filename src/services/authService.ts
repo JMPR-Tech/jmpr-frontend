@@ -10,3 +10,7 @@ export async function entrar(
   );
   return response.data;
 }
+
+export async function sair(): Promise<void> {
+  await apiClient.post("/api/auth/logout");
+}
