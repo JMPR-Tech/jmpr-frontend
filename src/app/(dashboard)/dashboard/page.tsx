@@ -1,16 +1,15 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
-  ArrowDownLeft,
   ArrowLeftRight,
-  ArrowUpRight,
   Bot,
   PauseCircle,
   ReceiptText,
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
-import { MoneyAmount } from "@/components/preferences/MoneyAmount";
 import { DashboardAccountSummary } from "@/features/dashboard/DashboardAccountSummary";
+import { DashboardMovements } from "@/features/dashboard/DashboardMovements";
 import { DashboardWelcome } from "@/features/dashboard/DashboardWelcome";
 import { dashboardMockData } from "@/features/dashboard/mockData";
 
@@ -124,119 +123,15 @@ export default function DashboardPage() {
         </article>
       </section>
 
-      <section aria-labelledby="cash-flow-title">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2
-            id="cash-flow-title"
-            className="text-lg font-semibold tracking-tight"
-          >
-            Resumo financeiro
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {dashboardMockData.cashFlow.periodLabel}
+      <Suspense
+        fallback={
+          <p role="status" className="text-sm text-muted-foreground">
+            Carregando movimentações...
           </p>
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Valores demonstrativos; movimentações reais ainda não estão integradas.
-        </p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <article className="rounded-2xl border border-border bg-background p-5 sm:p-6">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700">
-                <ArrowDownLeft aria-hidden="true" className="size-5" />
-              </span>
-              <p className="text-sm font-medium text-muted-foreground">
-                Entradas
-              </p>
-            </div>
-            <p className="mt-4 text-2xl font-semibold tracking-tight text-emerald-700">
-              <MoneyAmount value={dashboardMockData.cashFlow.inflows} />
-            </p>
-          </article>
-          <article className="rounded-2xl border border-border bg-background p-5 sm:p-6">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-700">
-                <ArrowUpRight aria-hidden="true" className="size-5" />
-              </span>
-              <p className="text-sm font-medium text-muted-foreground">
-                Saídas
-              </p>
-            </div>
-            <p className="mt-4 text-2xl font-semibold tracking-tight text-rose-700">
-              <MoneyAmount value={dashboardMockData.cashFlow.outflows} />
-            </p>
-          </article>
-        </div>
-      </section>
-
-      <section aria-labelledby="transactions-title">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2
-              id="transactions-title"
-              className="text-lg font-semibold tracking-tight"
-            >
-              Últimas movimentações
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Dados demonstrativos; extrato real ainda não integrado.
-            </p>
-          </div>
-          <Link
-            href="/extrato"
-            className="shrink-0 text-sm font-semibold text-primary hover:underline"
-          >
-            Ver extrato
-          </Link>
-        </div>
-        <div className="mt-3 divide-y divide-border rounded-2xl border border-border bg-background px-4 sm:px-6">
-          {dashboardMockData.transactions.map((transaction) => {
-            const incoming = transaction.type === "in";
-
-            return (
-              <article
-                key={transaction.id}
-                className="flex items-center justify-between gap-4 py-4"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
-                      incoming
-                        ? "bg-emerald-500/10 text-emerald-700"
-                        : "bg-surface text-muted-foreground"
-                    }`}
-                  >
-                    {incoming ? (
-                      <ArrowDownLeft
-                        aria-hidden="true"
-                        className="size-5"
-                      />
-                    ) : (
-                      <ArrowUpRight aria-hidden="true" className="size-5" />
-                    )}
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="truncate text-sm font-semibold">
-                      {transaction.description}
-                    </h3>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {transaction.date} · {incoming ? "Entrada" : "Saída"}
-                    </p>
-                  </div>
-                </div>
-                <p
-                  className={`shrink-0 text-sm font-semibold ${
-                    incoming ? "text-emerald-700" : "text-foreground"
-                  }`}
-                >
-                  {incoming ? "+" : "−"}
-                  <MoneyAmount value={transaction.amount} />
-                </p>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+        }
+      >
+        <DashboardMovements />
+      </Suspense>
     </div>
   );
 }

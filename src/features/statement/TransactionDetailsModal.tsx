@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, X } from "lucide-react";
+import { getApiErrorMessage } from "@/lib/api";
 import type {
   Movimentacao,
   NaturezaMovimentacao,
-} from "@/mocks/statementMockData";
+} from "@/types/movimentacao";
+import { buscarMovimentacaoPorId } from "@/services/movimentacaoService";
 import { MoneyAmount } from "@/components/preferences/MoneyAmount";
 import {
   formatDateTime,
@@ -15,6 +17,7 @@ import {
 
 type TransactionDetailsModalProps = {
   transaction: Movimentacao;
+  contaId: string;
   onClose: () => void;
 };
 
@@ -26,10 +29,48 @@ function getNatureStyles(nature: NaturezaMovimentacao) {
 
 export function TransactionDetailsModal({
   transaction,
+  contaId,
   onClose,
 }: TransactionDetailsModalProps) {
   const dialogRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const [detailState, setDetailState] = useState<{
+    key: string;
+    detail: Movimentacao | null;
+    status: "ready" | "error";
+    error: string | null;
+  } | null>(null);
+  const detailKey = `${contaId}:${transaction.id}`;
+
+  useEffect(() => {
+    let active = true;
+
+    void buscarMovimentacaoPorId(transaction.id, contaId)
+      .then((item) => {
+        if (active) {
+          setDetailState({
+            key: detailKey,
+            detail: item,
+            status: "ready",
+            error: null,
+          });
+        }
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setDetailState({
+            key: detailKey,
+            detail: null,
+            status: "error",
+            error: getApiErrorMessage(requestError),
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [contaId, detailKey, transaction.id]);
 
   useEffect(() => {
     const previousActiveElement =
@@ -76,8 +117,15 @@ export function TransactionDetailsModal({
     };
   }, [onClose]);
 
+  const currentDetail =
+    detailState?.key === detailKey ? detailState.detail : null;
+  const status =
+    detailState?.key === detailKey ? detailState.status : "loading";
+  const error = detailState?.key === detailKey ? detailState.error : null;
   const Icon =
-    transaction.natureza === "ENTRADA" ? ArrowDownLeft : ArrowUpRight;
+    (currentDetail ?? transaction).natureza === "ENTRADA"
+      ? ArrowDownLeft
+      : ArrowUpRight;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
@@ -97,7 +145,7 @@ export function TransactionDetailsModal({
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <span
-              className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${getNatureStyles(transaction.natureza)}`}
+              className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${getNatureStyles((currentDetail ?? transaction).natureza)}`}
             >
               <Icon aria-hidden="true" className="size-6" />
             </span>
@@ -109,7 +157,9 @@ export function TransactionDetailsModal({
                 id="transaction-dialog-title"
                 className="mt-1 truncate text-lg font-semibold tracking-tight"
               >
-                {getTransactionLabel(transaction)}
+                {currentDetail
+                  ? getTransactionLabel(currentDetail)
+                  : "Detalhes da movimentação"}
               </h2>
             </div>
           </div>
@@ -124,56 +174,91 @@ export function TransactionDetailsModal({
           </button>
         </div>
 
-        <div className="mt-6 rounded-2xl bg-surface/60 p-4 sm:p-5">
-          <p className="text-xs font-medium text-muted-foreground">Valor</p>
-          <p
-            className={`mt-1 text-2xl font-semibold tracking-tight ${
-              transaction.natureza === "ENTRADA"
-                ? "text-emerald-700"
-                : "text-foreground"
-            }`}
-          >
-            {transaction.natureza === "ENTRADA" ? "+" : "-"}
-            <MoneyAmount value={transaction.valor} />
+        {status === "loading" ? (
+          <p role="status" className="mt-6 text-sm text-muted-foreground">
+            Carregando detalhes...
           </p>
-        </div>
-
-        <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">
-              Natureza
-            </dt>
-            <dd className="mt-1 text-sm font-semibold">
-              {getNatureLabel(transaction.natureza)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">
-              Data e horário
-            </dt>
-            <dd className="mt-1 text-sm font-semibold">
-              {formatDateTime(transaction.dataHora)}
-            </dd>
-          </div>
-          {transaction.descricao ? (
-            <div className="sm:col-span-2">
-              <dt className="text-xs font-medium text-muted-foreground">
-                Descrição
-              </dt>
-              <dd className="mt-1 text-sm font-semibold">
-                {transaction.descricao}
-              </dd>
+        ) : null}
+        {status === "error" ? (
+          <p role="alert" className="mt-6 text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+        {status === "ready" && currentDetail ? (
+          <>
+            <div className="mt-6 rounded-2xl bg-surface/60 p-4 sm:p-5">
+              <p className="text-xs font-medium text-muted-foreground">Valor</p>
+              <p
+                className={`mt-1 text-2xl font-semibold tracking-tight ${
+                  currentDetail.natureza === "ENTRADA"
+                    ? "text-emerald-700"
+                    : "text-foreground"
+                }`}
+              >
+                {currentDetail.natureza === "ENTRADA" ? "+" : "-"}
+                <MoneyAmount value={Math.abs(currentDetail.valor)} />
+              </p>
             </div>
-          ) : null}
-          <div className="sm:col-span-2">
-            <dt className="text-xs font-medium text-muted-foreground">
-              ID da movimentação
-            </dt>
-            <dd className="mt-1 break-all font-mono text-sm font-medium">
-              {transaction.id}
-            </dd>
-          </div>
-        </dl>
+
+            <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-medium text-muted-foreground">
+                  Natureza
+                </dt>
+                <dd className="mt-1 text-sm font-semibold">
+                  {getNatureLabel(currentDetail.natureza)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted-foreground">
+                  Tipo
+                </dt>
+                <dd className="mt-1 text-sm font-semibold">
+                  {getTransactionLabel({
+                    ...currentDetail,
+                    descricao: undefined,
+                  })}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted-foreground">
+                  Data e horário
+                </dt>
+                <dd className="mt-1 text-sm font-semibold">
+                  {formatDateTime(currentDetail.dataHora)}
+                </dd>
+              </div>
+              {currentDetail.descricao ? (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Descrição
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold">
+                    {currentDetail.descricao}
+                  </dd>
+                </div>
+              ) : null}
+              {currentDetail.transacaoPixId ? (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Transação Pix vinculada
+                  </dt>
+                  <dd className="mt-1 break-all font-mono text-sm font-medium">
+                    {currentDetail.transacaoPixId}
+                  </dd>
+                </div>
+              ) : null}
+              <div className="sm:col-span-2">
+                <dt className="text-xs font-medium text-muted-foreground">
+                  ID da movimentação
+                </dt>
+                <dd className="mt-1 break-all font-mono text-sm font-medium">
+                  {currentDetail.id}
+                </dd>
+              </div>
+            </dl>
+          </>
+        ) : null}
 
         <button
           type="button"
