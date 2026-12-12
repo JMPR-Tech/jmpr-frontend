@@ -19,12 +19,12 @@ function getRiskLabel(transfer: PixResponseDTO) {
   if (transfer.classificacaoRisco === "BAIXO") {
     return "Baixo";
   }
-  return "Não informado pela API";
+  return "—";
 }
 
 function getDateLabel(value: string | null | undefined) {
   if (!value) {
-    return "Não informada pela API";
+    return "—";
   }
 
   const date = new Date(value);
@@ -47,13 +47,13 @@ function TransferDetails({
           Destinatário
         </dt>
         <dd className="mt-1 break-words text-sm font-semibold">
-          {transfer.nomeDestinatario || "Não informado pela API"}
+          {transfer.nomeDestinatario || "—"}
         </dd>
       </div>
       <div className="min-w-0">
         <dt className="text-xs font-medium text-muted-foreground">Chave Pix</dt>
         <dd className="mt-1 break-all text-sm font-semibold">
-          {transfer.chavePixMascarada || "Ocultada pela API"}
+          {transfer.chavePixMascarada || "—"}
         </dd>
       </div>
       <div>
@@ -61,7 +61,7 @@ function TransferDetails({
         <dd className="mt-1 text-sm font-semibold">
           {typeof transfer.valor === "number"
             ? formatCurrency(transfer.valor)
-            : "Não informado pela API"}
+            : "—"}
         </dd>
       </div>
       <div className="min-w-0">
