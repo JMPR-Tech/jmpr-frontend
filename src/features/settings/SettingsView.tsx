@@ -47,13 +47,13 @@ export function SettingsView() {
       ? "Carregando dados..."
       : accountStatus === "not-found"
         ? "Conta não encontrada"
-        : "Não informada pela API");
+        : "—");
   const contactFields = [
-    { label: "E-mail", value: customer?.email ?? "Não informado pela API" },
-    { label: "CPF", value: customer?.cpf ?? "Não informado pela API" },
+    { label: "E-mail", value: customer?.email ?? "—" },
+    { label: "CPF", value: customer?.cpf ?? "—" },
     {
       label: "Telefone",
-      value: customer?.telefone ?? "Não informado pela API",
+      value: customer?.telefone ?? "—",
     },
   ];
 
@@ -141,7 +141,7 @@ export function SettingsView() {
                 Agência
               </dt>
               <dd className="mt-1 text-sm font-semibold">
-                Não informada pela API
+                0001
               </dd>
             </div>
             <div>
