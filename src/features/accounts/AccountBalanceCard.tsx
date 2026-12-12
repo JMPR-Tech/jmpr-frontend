@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, ShieldCheck, WalletCards } from "lucide-react";
 import { MoneyAmount } from "@/components/preferences/MoneyAmount";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
 import { useCustomerAccount } from "@/components/accounts/CustomerAccountProvider";
+import { DepositDialog } from "@/features/accounts/DepositDialog";
 import { accountMockData } from "@/mocks/accountMockData";
 
 export function AccountBalanceCard() {
@@ -18,6 +20,7 @@ export function AccountBalanceCard() {
     balanceError,
     refresh,
   } = useCustomerAccount();
+  const [depositOpen, setDepositOpen] = useState(false);
   const maskedAccountNumber = account?.numeroConta
     ? `•••• ${account.numeroConta.slice(-4)}`
     : null;
@@ -127,13 +130,26 @@ export function AccountBalanceCard() {
           </div>
         )}
 
-        <Link
-          href="/extrato"
-          className="mt-5 inline-flex min-h-10 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-primary transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
-        >
-          Ver extrato
-        </Link>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            href="/extrato"
+            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-primary transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+          >
+            Ver extrato
+          </Link>
+          <button
+            type="button"
+            onClick={() => setDepositOpen(true)}
+            disabled={accountStatus !== "ready"}
+            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-primary transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Depositar
+          </button>
+        </div>
       </div>
+      {depositOpen ? (
+        <DepositDialog onClose={() => setDepositOpen(false)} />
+      ) : null}
     </section>
   );
 }
