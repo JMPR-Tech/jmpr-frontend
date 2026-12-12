@@ -39,7 +39,14 @@ function matchesSelectedPeriod(
   firstDay.setHours(0, 0, 0, 0);
   firstDay.setDate(firstDay.getDate() - (Number(period) - 1));
 
-  return timestamp >= firstDay.getTime() && timestamp <= Date.now();
+  // Até o fim de hoje (e não até agora): o backend grava a hora sem fuso, e
+  // uma movimentação recente pode chegar com horário à frente do navegador.
+  const endOfToday = new Date();
+  endOfToday.setHours(23, 59, 59, 999);
+
+  return (
+    timestamp >= firstDay.getTime() && timestamp <= endOfToday.getTime()
+  );
 }
 
 function sumByNature(
