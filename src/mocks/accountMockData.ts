@@ -2,13 +2,6 @@ type CustomerSummary = {
   nomeCompleto: string;
 };
 
-type PixKeyType = "CPF" | "E-mail" | "Celular";
-
-type PixKeyMock = {
-  type: PixKeyType;
-  value: string;
-};
-
 type AccountMockData = {
   customer: CustomerSummary;
   account: {
@@ -23,8 +16,6 @@ type AccountMockData = {
   demonstration: {
     agency: string;
     institution: string;
-    awaitingVerification: number;
-    pixKeys: PixKeyMock[];
   };
 };
 
@@ -46,13 +37,5 @@ export const accountMockData = {
   demonstration: {
     agency: "0001",
     institution: "Jumper Guard (simulada)",
-    awaitingVerification: 1800,
-    pixKeys: [
-      { type: "CPF", value: "•••.982.247-••" },
-      { type: "E-mail", value: "pamela@jumperguard.com" },
-      { type: "Celular", value: "(11) 98765-4321" },
-    ],
   },
 } satisfies AccountMockData;
-
-export type { PixKeyType };

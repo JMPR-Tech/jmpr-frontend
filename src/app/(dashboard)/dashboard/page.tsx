@@ -12,7 +12,6 @@ import { DashboardAccountSummary } from "@/features/dashboard/DashboardAccountSu
 import { DashboardMovements } from "@/features/dashboard/DashboardMovements";
 import { DashboardWelcome } from "@/features/dashboard/DashboardWelcome";
 import { DepositQuickAction } from "@/features/dashboard/DepositQuickAction";
-import { dashboardMockData } from "@/features/dashboard/mockData";
 
 const quickActions: {
   label: string;
@@ -81,11 +80,7 @@ export default function DashboardPage() {
     <div className="mx-auto w-full max-w-5xl space-y-7 sm:space-y-8">
       <DashboardWelcome />
 
-      <DashboardAccountSummary
-        awaitingVerification={
-          dashboardMockData.account.awaitingVerification
-        }
-      />
+      <DashboardAccountSummary />
 
       <section aria-labelledby="quick-actions-title">
         <h2

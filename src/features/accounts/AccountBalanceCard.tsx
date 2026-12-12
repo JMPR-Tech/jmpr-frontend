@@ -7,7 +7,7 @@ import { MoneyAmount } from "@/components/preferences/MoneyAmount";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
 import { useCustomerAccount } from "@/components/accounts/CustomerAccountProvider";
 import { DepositDialog } from "@/features/accounts/DepositDialog";
-import { accountMockData } from "@/mocks/accountMockData";
+import { usePendingVerification } from "@/hooks/usePendingVerification";
 
 export function AccountBalanceCard() {
   const { hideBalances, setHideBalances } = usePreferences();
@@ -21,6 +21,7 @@ export function AccountBalanceCard() {
     refresh,
   } = useCustomerAccount();
   const [depositOpen, setDepositOpen] = useState(false);
+  const pendingVerification = usePendingVerification();
   const maskedAccountNumber = account?.numeroConta
     ? `•••• ${account.numeroConta.slice(-4)}`
     : null;
@@ -105,13 +106,16 @@ export function AccountBalanceCard() {
           </div>
           <div>
             <p className="text-xs font-medium text-white/70">
-              Aguardando verificação · demonstrativo
+              Aguardando verificação
             </p>
             <p className="mt-1 text-lg font-semibold sm:text-2xl">
-              <MoneyAmount
-                value={accountMockData.demonstration.awaitingVerification}
-              />
+              {pendingVerification ? (
+                <MoneyAmount value={pendingVerification.total} />
+              ) : (
+                "—"
+              )}
             </p>
+            <p className="mt-1 text-xs text-white/70">Pix desta sessão</p>
           </div>
         </div>
 
