@@ -54,6 +54,9 @@ export async function enviarMensagem(request: ChatRequestDTO) {
       400,
     );
   }
+  if (!isUuid(request.clienteId)) {
+    throw new ApiError("O identificador do cliente é inválido.", 400);
+  }
   if (request.conversaId && !isUuid(request.conversaId)) {
     throw new ApiError("O identificador da conversa é inválido.", 400);
   }
@@ -92,9 +95,14 @@ export async function enviarMensagem(request: ChatRequestDTO) {
   };
 }
 
-export async function listarConversas() {
+export async function listarConversas(clienteId: string) {
+  if (!isUuid(clienteId)) {
+    throw new ApiError("O identificador do cliente é inválido.", 400);
+  }
+
   const response = await apiClient.get<ConversaResponseDTO[]>(
     "/api/assistente/conversas",
+    { params: { clienteId } },
   );
   if (!Array.isArray(response.data) || !response.data.every(isConversa)) {
     throw new ApiError("A API retornou um histórico de conversas inválido.");
@@ -103,13 +111,17 @@ export async function listarConversas() {
   return response.data;
 }
 
-export async function buscarConversa(id: string) {
+export async function buscarConversa(id: string, clienteId: string) {
   if (!isUuid(id)) {
     throw new ApiError("O identificador da conversa é inválido.", 400);
+  }
+  if (!isUuid(clienteId)) {
+    throw new ApiError("O identificador do cliente é inválido.", 400);
   }
 
   const response = await apiClient.get<ConversaDetalheResponseDTO>(
     `/api/assistente/conversas/${encodeURIComponent(id)}`,
+    { params: { clienteId } },
   );
   const conversa = response.data;
   if (
