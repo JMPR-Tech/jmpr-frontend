@@ -22,6 +22,16 @@ export async function proxyApiRequest(request: Request, path: string) {
   if (accept) {
     headers.set("accept", accept);
   }
+  // Repassa ao backend só o cookie da sessão do login (JSESSIONID);
+  // os demais cookies do domínio do front não saem daqui.
+  const sessionCookie = request.headers
+    .get("cookie")
+    ?.split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("JSESSIONID="));
+  if (sessionCookie) {
+    headers.set("cookie", sessionCookie);
+  }
 
   let upstreamResponse: Response;
   try {
@@ -42,6 +52,10 @@ export async function proxyApiRequest(request: Request, path: string) {
   const responseContentType = upstreamResponse.headers.get("content-type");
   if (responseContentType) {
     responseHeaders.set("content-type", responseContentType);
+  }
+  // Devolve ao navegador o cookie de sessão criado ou encerrado pelo backend.
+  for (const setCookie of upstreamResponse.headers.getSetCookie()) {
+    responseHeaders.append("set-cookie", setCookie);
   }
 
   return new Response(
