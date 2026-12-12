@@ -1,4 +1,5 @@
 export type ChatRequestDTO = {
+  clienteId: string;
   conversaId?: string;
   mensagem: string;
 };
