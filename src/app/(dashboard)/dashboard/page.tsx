@@ -11,6 +11,7 @@ import {
 import { DashboardAccountSummary } from "@/features/dashboard/DashboardAccountSummary";
 import { DashboardMovements } from "@/features/dashboard/DashboardMovements";
 import { DashboardWelcome } from "@/features/dashboard/DashboardWelcome";
+import { DepositQuickAction } from "@/features/dashboard/DepositQuickAction";
 import { dashboardMockData } from "@/features/dashboard/mockData";
 
 const quickActions: {
@@ -64,15 +65,16 @@ function QuickAction({
       </span>
     </>
   );
-  const className =
-    "flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-background p-3 transition-colors hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-4 sm:p-4";
 
   return (
-    <Link href={href} className={className}>
+    <Link href={href} className={quickActionClassName}>
       {content}
     </Link>
   );
 }
+
+const quickActionClassName =
+  "flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-background p-3 transition-colors hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-4 sm:p-4";
 
 export default function DashboardPage() {
   return (
@@ -92,10 +94,11 @@ export default function DashboardPage() {
         >
           Acessos rápidos
         </h2>
-        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
           {quickActions.map((action) => (
             <QuickAction key={action.label} {...action} />
           ))}
+          <DepositQuickAction className={quickActionClassName} />
         </div>
       </section>
 
