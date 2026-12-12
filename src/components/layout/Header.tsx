@@ -11,6 +11,7 @@ import {
   isNavigationItemActive,
 } from "@/components/layout/navigation";
 import { dashboardMockData } from "@/features/dashboard/mockData";
+import { useLogout } from "@/hooks/useLogout";
 
 function getInitials(name: string) {
   return name
@@ -47,6 +48,7 @@ export function Header() {
 function HeaderContent({ pathname }: { pathname: string }) {
   const { customer, customerStatus, account } = useCustomerAccount();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { logout, isLoggingOut } = useLogout();
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const currentPage =
@@ -185,7 +187,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
             </button>
           </div>
           <nav aria-label="Menu principal" className="space-y-1">
-            {allNavigation.map(({ href, label, icon: Icon }) => {
+            {allNavigation.map(({ href, label, icon: Icon, action }) => {
               const active = isNavigationItemActive(pathname, href);
               const className = `flex min-h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium ${
                 active
@@ -198,6 +200,22 @@ function HeaderContent({ pathname }: { pathname: string }) {
                   {label}
                 </>
               );
+
+              if (action === "logout") {
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => void logout()}
+                    disabled={isLoggingOut}
+                    aria-busy={isLoggingOut}
+                    className={`${className} w-full text-left disabled:opacity-60`}
+                  >
+                    <Icon aria-hidden="true" className="size-5" />
+                    {isLoggingOut ? "Saindo..." : label}
+                  </button>
+                );
+              }
 
               return href ? (
                 <Link

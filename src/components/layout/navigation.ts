@@ -14,6 +14,8 @@ export type NavigationItem = {
   href: string | null;
   label: string;
   icon: LucideIcon;
+  // Itens com ação não navegam: o menu executa a ação no clique.
+  action?: "logout";
 };
 
 const home: NavigationItem = {
@@ -55,6 +57,7 @@ const logout: NavigationItem = {
   href: "/login",
   label: "Sair",
   icon: LogOut,
+  action: "logout",
 };
 
 export const primaryNavigation: NavigationItem[] = [home, pix, statement];
