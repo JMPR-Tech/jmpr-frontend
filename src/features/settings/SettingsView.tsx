@@ -9,6 +9,7 @@ import { SecurityToggle } from "@/features/security/SecurityToggle";
 import { SecurityDialog } from "@/features/security/SecurityDialog";
 import { ProtectionSchedule } from "@/features/security/ProtectionSchedule";
 import { ProtectionSettings } from "@/features/security/ProtectionSettings";
+import { useLogout } from "@/hooks/useLogout";
 
 function getInitials(name: string) {
   return name
@@ -32,7 +33,7 @@ export function SettingsView() {
     refresh,
   } = useCustomerAccount();
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
-  const [logoutNotice, setLogoutNotice] = useState("");
+  const { logout, isLoggingOut } = useLogout();
   const customerName =
     customer?.nomeCompleto ??
     (customerStatus === "loading"
@@ -61,11 +62,8 @@ export function SettingsView() {
   }, []);
 
   const confirmLogout = useCallback(() => {
-    setLogoutDialogOpen(false);
-    setLogoutNotice(
-      "Não possui autenticação; nenhuma sessão foi encerrada.",
-    );
-  }, []);
+    void logout();
+  }, [logout]);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 sm:space-y-8">
@@ -212,20 +210,12 @@ export function SettingsView() {
         <Button
           type="button"
           variant="destructive"
-          onClick={() => {
-            setLogoutNotice("");
-            setLogoutDialogOpen(true);
-          }}
+          onClick={() => setLogoutDialogOpen(true)}
           className="min-h-12 w-full justify-center rounded-xl sm:justify-start"
         >
           <LogOut aria-hidden="true" />
           Sair da conta
         </Button>
-        {logoutNotice ? (
-          <p role="status" className="mt-3 text-sm text-muted-foreground">
-            {logoutNotice}
-          </p>
-        ) : null}
       </section>
 
       {logoutDialogOpen ? (
@@ -263,9 +253,11 @@ export function SettingsView() {
               type="button"
               variant="destructive"
               onClick={confirmLogout}
+              disabled={isLoggingOut}
+              aria-busy={isLoggingOut}
               className="min-h-11 w-full sm:w-auto"
             >
-              Confirmar
+              {isLoggingOut ? "Saindo..." : "Confirmar"}
             </Button>
           </div>
         </SecurityDialog>

@@ -9,10 +9,12 @@ import {
   moreNavigation,
   primaryNavigation,
 } from "@/components/layout/navigation";
+import { useLogout } from "@/hooks/useLogout";
 
 export function MobileNavigation() {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  const { logout, isLoggingOut } = useLogout();
   const moreActive = moreNavigation.some(({ href }) =>
     isNavigationItemActive(pathname, href),
   );
@@ -34,7 +36,7 @@ export function MobileNavigation() {
         <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Mais opções
         </p>
-        {moreNavigation.map(({ href, label, icon: Icon }) => {
+        {moreNavigation.map(({ href, label, icon: Icon, action }) => {
           const active = isNavigationItemActive(pathname, href);
           const className = `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium ${
             active
@@ -47,6 +49,22 @@ export function MobileNavigation() {
               {label}
             </>
           );
+
+          if (action === "logout") {
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => void logout()}
+                disabled={isLoggingOut}
+                aria-busy={isLoggingOut}
+                className={`${className} w-full text-left disabled:opacity-60`}
+              >
+                <Icon aria-hidden="true" className="size-5" />
+                {isLoggingOut ? "Saindo..." : label}
+              </button>
+            );
+          }
 
           return href ? (
             <Link
