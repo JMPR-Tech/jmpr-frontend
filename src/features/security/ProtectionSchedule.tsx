@@ -4,18 +4,41 @@ import { useState, type FormEvent } from "react";
 import { CheckCircle2, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  usePreferences,
+  useSecuritySettings,
   type ProtectionSchedulePreference,
-} from "@/components/preferences/PreferencesProvider";
+  type SecuritySettingsStatus,
+} from "@/components/accounts/SecuritySettingsProvider";
+import { getApiErrorMessage } from "@/lib/api";
 
 export function ProtectionSchedule() {
-  const {
-    protectionSchedule: schedule,
-    setProtectionSchedule,
-  } = usePreferences();
+  const { status, protectionSchedule } = useSecuritySettings();
+
+  // Remonta o formulário quando a configuração da conta termina de carregar.
+  return (
+    <ProtectionScheduleForm
+      key={status}
+      status={status}
+      initialSchedule={protectionSchedule}
+    />
+  );
+}
+
+function ProtectionScheduleForm({
+  status,
+  initialSchedule,
+}: {
+  status: SecuritySettingsStatus;
+  initialSchedule: ProtectionSchedulePreference;
+}) {
+  const { saveSecuritySettings } = useSecuritySettings();
+  const [schedule, setSchedule] =
+    useState<ProtectionSchedulePreference>(initialSchedule);
   const [showValidation, setShowValidation] = useState(false);
   const [savedMessage, setSavedMessage] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const ready = status === "ready";
 
   const sameTime = schedule.startTime === schedule.endTime;
   const missingTime = !schedule.startTime || !schedule.endTime;
@@ -24,13 +47,17 @@ export function ProtectionSchedule() {
   function updateSchedule(
     update: Partial<ProtectionSchedulePreference>,
   ) {
-    setProtectionSchedule((current) => ({ ...current, ...update }));
+    setSchedule((current) => ({ ...current, ...update }));
     setHasUnsavedChanges(true);
     setSavedMessage("");
+    setSaveError("");
   }
 
-  function saveConfiguration(event: FormEvent<HTMLFormElement>) {
+  async function saveConfiguration(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!ready || isSaving) {
+      return;
+    }
     setShowValidation(true);
 
     if (invalidTime) {
@@ -38,9 +65,18 @@ export function ProtectionSchedule() {
       return;
     }
 
-    setHasUnsavedChanges(false);
-    setShowValidation(false);
-    setSavedMessage("Configuração salva.");
+    setIsSaving(true);
+    setSaveError("");
+    try {
+      await saveSecuritySettings({ protectionSchedule: schedule });
+      setHasUnsavedChanges(false);
+      setShowValidation(false);
+      setSavedMessage("Configuração salva.");
+    } catch (error: unknown) {
+      setSaveError(getApiErrorMessage(error));
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -79,6 +115,7 @@ export function ProtectionSchedule() {
             <input
               id="protection-start-time"
               type="time"
+              disabled={!ready}
               value={schedule.startTime}
               onChange={(event) =>
                 updateSchedule({ startTime: event.target.value })
@@ -97,6 +134,7 @@ export function ProtectionSchedule() {
             <input
               id="protection-end-time"
               type="time"
+              disabled={!ready}
               value={schedule.endTime}
               onChange={(event) =>
                 updateSchedule({ endTime: event.target.value })
@@ -112,6 +150,11 @@ export function ProtectionSchedule() {
               : "Os horários de início e término devem ser diferentes."}
           </p>
         ) : null}
+        {saveError ? (
+          <p role="alert" className="mt-2 text-xs text-destructive">
+            {saveError}
+          </p>
+        ) : null}
 
         <p className="mt-4 rounded-2xl bg-surface/60 p-3.5 text-xs leading-5 text-muted-foreground">
           Configure o período de proteção adicional. Você pode definir horários que atravessem a meia-noite.
@@ -123,10 +166,12 @@ export function ProtectionSchedule() {
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button
             type="submit"
-            disabled={!hasUnsavedChanges && Boolean(savedMessage)}
+            disabled={
+              !ready || isSaving || (!hasUnsavedChanges && Boolean(savedMessage))
+            }
             className="min-h-11 w-full sm:w-auto"
           >
-            Salvar configuração
+            {isSaving ? "Salvando..." : "Salvar configuração"}
           </Button>
           {savedMessage ? (
             <p
