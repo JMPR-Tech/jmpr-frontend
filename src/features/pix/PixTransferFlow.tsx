@@ -24,6 +24,16 @@ import {
 import { removeCurrentPixOperation, saveCurrentPixOperation } from "@/lib/currentPixOperations";
 import { ApiError, getApiErrorMessage } from "@/lib/api";
 import {
+  CPF_RULE_MESSAGE,
+  PHONE_RULE_MESSAGE,
+  digitsOnly,
+  formatCpf,
+  formatPhone,
+  isValidCpf,
+  isValidPhone,
+  phoneDigits,
+} from "@/lib/validacoes";
+import {
   cancelarPix,
   confirmarPix,
   criarPix,
@@ -212,8 +222,20 @@ export function PixTransferFlow() {
   const operationInProgress = useRef(false);
   const accountId = account?.id;
   const amount = parseAmount(amountValue);
-  const keyError =
-    showValidationErrors && !keyValue.trim() ? "Informe uma chave Pix." : "";
+  const keyIsCpf = keyType === "CPF";
+  const keyIsPhone = keyType === "TELEFONE";
+  const keyFormatError = !keyValue.trim()
+    ? ""
+    : keyIsCpf && !isValidCpf(keyValue)
+      ? CPF_RULE_MESSAGE
+      : keyIsPhone && !isValidPhone(keyValue)
+        ? PHONE_RULE_MESSAGE
+        : "";
+  const keyError = showValidationErrors
+    ? !keyValue.trim()
+      ? "Informe uma chave Pix."
+      : keyFormatError
+    : "";
   const amountError =
     showValidationErrors && amount < 0.01
       ? "Informe um valor de pelo menos R$ 0,01."
@@ -239,14 +261,18 @@ export function PixTransferFlow() {
       return;
     }
 
-    if (!keyValue.trim() || amount < 0.01) {
+    if (!keyValue.trim() || keyFormatError || amount < 0.01) {
       return;
     }
 
     const request: PixRequestDTO = {
       contaOrigemId: accountId,
       tipoChavePix: apiKeyType[keyType],
-      chavePix: keyValue.trim(),
+      chavePix: keyIsCpf
+        ? digitsOnly(keyValue)
+        : keyIsPhone
+          ? phoneDigits(keyValue)
+          : keyValue.trim(),
       valor: amount,
       ...(description.trim() ? { descricao: description.trim() } : {}),
     };
@@ -436,9 +462,10 @@ export function PixTransferFlow() {
                 <select
                   id="pix-key-type"
                   value={keyType}
-                  onChange={(event) =>
-                    setKeyType(event.target.value as PixKeyField)
-                  }
+                  onChange={(event) => {
+                    setKeyType(event.target.value as PixKeyField);
+                    setKeyValue("");
+                  }}
                   className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <option value="CPF">CPF</option>
@@ -458,7 +485,17 @@ export function PixTransferFlow() {
                   type="text"
                   autoComplete="off"
                   value={keyValue}
-                  onChange={(event) => setKeyValue(event.target.value)}
+                  onChange={(event) =>
+                    setKeyValue(
+                      keyIsCpf
+                        ? formatCpf(event.target.value)
+                        : keyIsPhone
+                          ? formatPhone(event.target.value)
+                          : event.target.value,
+                    )
+                  }
+                  inputMode={keyIsCpf ? "numeric" : keyIsPhone ? "tel" : undefined}
+                  maxLength={keyIsCpf ? 14 : undefined}
                   placeholder={
                     keyType === "CPF"
                       ? "000.000.000-00"

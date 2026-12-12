@@ -5,9 +5,14 @@ import { Button } from "@/components/ui/button";
 type ChatInputProps = {
   onSend: (text: string) => void;
   isProcessing: boolean;
+  isDisabled?: boolean;
 };
 
-export function ChatInput({ onSend, isProcessing }: ChatInputProps) {
+export function ChatInput({
+  onSend,
+  isProcessing,
+  isDisabled = false,
+}: ChatInputProps) {
   const [text, setText] = useState("");
 
   function submitMessage(event: FormEvent<HTMLFormElement>) {
@@ -38,6 +43,7 @@ export function ChatInput({ onSend, isProcessing }: ChatInputProps) {
         <textarea
           id="assistant-question"
           rows={1}
+          maxLength={1000}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -48,7 +54,7 @@ export function ChatInput({ onSend, isProcessing }: ChatInputProps) {
         <Button
           type="submit"
           aria-label="Enviar pergunta"
-          disabled={!text.trim() || isProcessing}
+          disabled={!text.trim() || isProcessing || isDisabled}
           className="size-11 shrink-0 rounded-xl"
         >
           <Send aria-hidden="true" className="size-5" />
@@ -58,7 +64,8 @@ export function ChatInput({ onSend, isProcessing }: ChatInputProps) {
         id="assistant-input-hint"
         className="mt-2 text-center text-[11px] text-muted-foreground"
       >
-        Enter para enviar · Shift + Enter para quebrar a linha
+        Até 1000 caracteres · Enter para enviar · Shift + Enter para quebrar a
+        linha
       </p>
     </form>
   );

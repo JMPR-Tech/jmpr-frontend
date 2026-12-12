@@ -25,11 +25,28 @@ URL da API. O valor de referência aponta para a API de produção. As chamadas
 passam pelo Route Handler do Next.js, que evita as restrições de CORS da API.
 Reinicie o servidor de desenvolvimento após alterar essa variável.
 
+### O que já está integrado
+
+| Tela ou fluxo | Situação |
+|---|---|
+| Cadastro de cliente | integrado (`clienteService`) |
+| Conta e saldo | integrado (`contaService`) |
+| Pix: solicitar, verificar (Pausa Preventiva), confirmar, cancelar e avisos de horário | integrado (`pixService`) |
+| Extrato e resumo de movimentações no dashboard | integrado (`movimentacaoService`) |
+| Assistente: chat e histórico persistido | integrado (`assistenteService`) |
+| Central de segurança | parcialmente demonstrativa |
+
+As rotas em `src/app/backend-api/api` repassam cada chamada ao backend (`src/lib/apiProxy.ts`).
+As consultas de movimentações exigem o UUID real da conta e compartilham os mesmos
+filtros de período no extrato e no dashboard. O Swagger consultado não declara
+esquema de autenticação para esses endpoints.
+
 ## Verificações
 
 ```bash
+npx tsc --noEmit
 npm run lint
-npm run build
+npx next build --webpack
 ```
 
 ## Estrutura
