@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CustomerAccountProvider } from "@/components/accounts/CustomerAccountProvider";
+import { SecuritySettingsProvider } from "@/components/accounts/SecuritySettingsProvider";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { PreferencesProvider } from "@/components/preferences/PreferencesProvider";
 
@@ -11,7 +12,9 @@ export default function DashboardLayout({
   return (
     <PreferencesProvider>
       <CustomerAccountProvider>
-        <MainLayout>{children}</MainLayout>
+        <SecuritySettingsProvider>
+          <MainLayout>{children}</MainLayout>
+        </SecuritySettingsProvider>
       </CustomerAccountProvider>
     </PreferencesProvider>
   );
