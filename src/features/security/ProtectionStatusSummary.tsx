@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { usePreferences } from "@/components/preferences/PreferencesProvider";
+import { useSecuritySettings } from "@/components/accounts/SecuritySettingsProvider";
 
 export function ProtectionStatusSummary() {
   const {
+    status,
     modoProtecaoAtivo,
     protectionSchedule,
-  } = usePreferences();
+    hasSavedSchedule,
+  } = useSecuritySettings();
+  const ready = status === "ready";
 
   return (
     <section
@@ -41,13 +44,19 @@ export function ProtectionStatusSummary() {
               modoProtecaoAtivo ? "text-emerald-700" : "text-muted-foreground"
             }`}
           >
-            {modoProtecaoAtivo ? "Ativado" : "Desativado"}
+            {!ready
+              ? "Indisponível"
+              : modoProtecaoAtivo
+                ? "Ativado"
+                : "Desativado"}
           </dd>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4">
           <dt className="text-sm font-medium">Horário de Proteção</dt>
           <dd className="shrink-0 text-sm font-semibold text-muted-foreground">
-            {protectionSchedule.startTime} às {protectionSchedule.endTime}
+            {ready && hasSavedSchedule
+              ? `${protectionSchedule.startTime} às ${protectionSchedule.endTime}`
+              : "Não definido"}
           </dd>
         </div>
       </dl>

@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { BadgeCheck, CirclePause, Eye, ShieldCheck } from "lucide-react";
 import { SecurityToggle } from "@/features/security/SecurityToggle";
-import { usePreferences } from "@/components/preferences/PreferencesProvider";
+import { useSecuritySettings } from "@/components/accounts/SecuritySettingsProvider";
+import { getApiErrorMessage } from "@/lib/api";
 
 const pauseSteps = [
   {
@@ -27,9 +29,39 @@ const pauseSteps = [
 
 export function ProtectionSettings() {
   const {
+    status,
+    error: loadError,
     modoProtecaoAtivo,
-    setModoProtecaoAtivo,
-  } = usePreferences();
+    saveSecuritySettings,
+  } = useSecuritySettings();
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  async function changeProtectionMode(checked: boolean) {
+    if (isSaving || status !== "ready") {
+      return;
+    }
+
+    setIsSaving(true);
+    setSaveError("");
+    try {
+      await saveSecuritySettings({ modoProtecaoAtivo: checked });
+    } catch (error: unknown) {
+      setSaveError(getApiErrorMessage(error));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  const statusMessage =
+    status === "loading"
+      ? "Carregando configuração da conta..."
+      : status === "unavailable"
+        ? "Entre na sua conta para configurar a proteção."
+        : isSaving
+          ? "Salvando..."
+          : "";
+  const errorMessage = saveError || (status === "error" ? loadError : "");
 
   return (
     <div className="space-y-5">
@@ -59,6 +91,16 @@ export function ProtectionSettings() {
                   ? "Ativo"
                   : "Desativado"}
               </p>
+              {statusMessage ? (
+                <p role="status" className="mt-2 text-xs text-muted-foreground">
+                  {statusMessage}
+                </p>
+              ) : null}
+              {errorMessage ? (
+                <p role="alert" className="mt-2 text-xs text-destructive">
+                  {errorMessage}
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="sm:min-w-64">
@@ -67,7 +109,7 @@ export function ProtectionSettings() {
               label="Modo de proteção"
               description="Personalize o controle de segurança"
               checked={modoProtecaoAtivo}
-              onChange={setModoProtecaoAtivo}
+              onChange={(checked) => void changeProtectionMode(checked)}
             />
           </div>
         </div>
