@@ -5,10 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getApiErrorMessage } from "@/lib/api";
+import { saveCurrentClientId } from "@/lib/currentClient";
 import {
   PASSWORD_RULE_MESSAGE,
   isValidPassword,
 } from "@/lib/validacoes";
+import { entrar } from "@/services/authService";
 
 type LoginErrors = {
   email?: string;
@@ -23,15 +26,22 @@ export function LoginForm() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [notice, setNotice] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
 
   function clearFieldState(field: keyof LoginErrors) {
     setErrors((current) => ({ ...current, [field]: undefined }));
     setNotice("");
+    setLoginError("");
   }
 
-  function submitLogin() {
+  async function submitLogin() {
+    if (isSubmitting) {
+      return;
+    }
+
     const email = (emailInputRef.current?.value ?? "").trim();
     const password = passwordInputRef.current?.value ?? "";
     const nextErrors: LoginErrors = {};
@@ -46,6 +56,7 @@ export function LoginForm() {
 
     setErrors(nextErrors);
     setNotice("");
+    setLoginError("");
 
     if (nextErrors.email) {
       emailInputRef.current?.focus();
@@ -57,16 +68,32 @@ export function LoginForm() {
       return;
     }
 
-    if (passwordInputRef.current) {
-      passwordInputRef.current.value = "";
+    setIsSubmitting(true);
+    try {
+      const cliente = await entrar({ email, senha: password });
+      if (!saveCurrentClientId(cliente.id)) {
+        setLoginError(
+          "Não foi possível carregar seus dados. Tente entrar novamente.",
+        );
+        return;
+      }
+
+      if (passwordInputRef.current) {
+        passwordInputRef.current.value = "";
+      }
+      router.push("/dashboard");
+    } catch (error: unknown) {
+      setLoginError(getApiErrorMessage(error));
+      passwordInputRef.current?.focus();
+    } finally {
+      setIsSubmitting(false);
     }
-    router.push("/dashboard");
   }
 
   function handleFieldKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
       event.preventDefault();
-      submitLogin();
+      void submitLogin();
     }
   }
 
@@ -206,12 +233,23 @@ export function LoginForm() {
           </p>
         ) : null}
 
+        {loginError ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-destructive/20 bg-destructive/5 px-3.5 py-3 text-sm leading-5 text-destructive"
+          >
+            {loginError}
+          </p>
+        ) : null}
+
         <Button
           type="button"
-          onClick={submitLogin}
+          onClick={() => void submitLogin()}
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
           className="min-h-12 w-full rounded-xl"
         >
-          Entrar
+          {isSubmitting ? "Entrando..." : "Entrar"}
         </Button>
       </div>
 
