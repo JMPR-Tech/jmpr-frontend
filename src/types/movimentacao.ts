@@ -13,7 +13,8 @@ export type MovimentacaoResponseDTO = {
   descricao?: string;
   valor?: number;
   dataHora?: string;
-  transacaoPixId?: string;
+  // Depósitos não têm Pix: a API envia null.
+  transacaoPixId?: string | null;
 };
 
 export type Movimentacao = {
@@ -24,7 +25,7 @@ export type Movimentacao = {
   descricao?: string;
   valor: number;
   dataHora: string;
-  transacaoPixId?: string;
+  transacaoPixId?: string | null;
 };
 
 export type MovimentacaoQuery = {
