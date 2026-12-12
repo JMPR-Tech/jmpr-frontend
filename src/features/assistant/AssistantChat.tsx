@@ -14,6 +14,7 @@ import { ChatInput } from "@/features/assistant/ChatInput";
 import { ChatMessage, type Message } from "@/features/assistant/ChatMessage";
 import { SuggestedQuestions } from "@/features/assistant/SuggestedQuestions";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
+import { useCustomerAccount } from "@/components/accounts/CustomerAccountProvider";
 
 function toChatMessages(mensagens: Mensagem[]): Message[] {
   return mensagens.map((mensagem) => ({
@@ -45,6 +46,8 @@ function getConversationLabel(conversa: Conversa) {
 
 export function AssistantChat() {
   const { hideBalances } = usePreferences();
+  // O id pode chegar depois da montagem (sessão confirmada pelo /me).
+  const { clientId } = useCustomerAccount();
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversations, setConversations] = useState<Conversa[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState("");
@@ -66,6 +69,11 @@ export function AssistantChat() {
 
   useEffect(() => {
     let active = true;
+    if (!clientId) {
+      return () => {
+        active = false;
+      };
+    }
 
     async function loadHistory() {
       try {
@@ -126,7 +134,7 @@ export function AssistantChat() {
       active = false;
       selectionRequestRef.current += 1;
     };
-  }, []);
+  }, [clientId]);
 
   useEffect(() => {
     const conversation = conversationRef.current;
