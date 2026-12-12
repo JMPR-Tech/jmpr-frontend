@@ -116,7 +116,7 @@ function getStatusLabel(status: StatusPix | undefined) {
     case "CANCELADA":
       return "Cancelada";
     default:
-      return "Não informado pela API";
+      return "—";
   }
 }
 
@@ -127,12 +127,12 @@ function getRiskLabel(transaction: PixResponseDTO) {
   if (transaction.classificacaoRisco === "BAIXO") {
     return "Baixo";
   }
-  return "Não informado pela API";
+  return "—";
 }
 
 function formatOptionalDate(value: string | null | undefined) {
   if (!value) {
-    return "Não informada pela API";
+    return "—";
   }
 
   const date = new Date(value);
@@ -147,13 +147,13 @@ function TransferDetails({ transaction }: { transaction: PixResponseDTO }) {
       <div className="flex flex-wrap justify-between gap-2 py-4">
         <dt className="text-sm text-muted-foreground">Destinatário</dt>
         <dd className="text-right text-sm font-semibold">
-          {transaction.nomeDestinatario || "Não informado pela API"}
+          {transaction.nomeDestinatario || "—"}
         </dd>
       </div>
       <div className="flex flex-wrap justify-between gap-2 py-4">
         <dt className="text-sm text-muted-foreground">Chave Pix</dt>
         <dd className="text-right text-sm font-semibold">
-          {transaction.chavePixMascarada || "Ocultada pela API"}
+          {transaction.chavePixMascarada || "—"}
         </dd>
       </div>
       <div className="flex justify-between gap-2 py-4">
@@ -161,7 +161,7 @@ function TransferDetails({ transaction }: { transaction: PixResponseDTO }) {
         <dd className="text-sm font-semibold">
           {typeof transaction.valor === "number"
             ? formatCurrency(transaction.valor)
-            : "Não informado pela API"}
+            : "—"}
         </dd>
       </div>
       <div className="flex flex-wrap justify-between gap-2 py-4">
@@ -419,7 +419,7 @@ export function PixTransferFlow() {
     accountStatus === "loading"
       ? "Carregando conta..."
       : accountStatus === "ready" && account
-        ? `Conta ${account.numeroConta ?? "identificada pela API"}`
+        ? account.numeroConta ? `Conta ${account.numeroConta}` : "Sua conta"
         : accountStatus === "missing-id"
           ? "Cliente não identificado nesta sessão."
           : accountError ?? "Dados da conta indisponíveis.";
