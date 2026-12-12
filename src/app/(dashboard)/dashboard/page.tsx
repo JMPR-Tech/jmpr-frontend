@@ -104,25 +104,28 @@ export default function DashboardPage() {
 
       <section
         aria-label="Proteção e informações do Pix"
-        className="grid gap-3 lg:grid-cols-2"
+        className="grid gap-3"
       >
-        <article className="flex items-start gap-4 rounded-2xl border border-[#d9d08a] bg-[#e8de88]/25 p-5 sm:p-6">
+        <article
+          role="note"
+          className="flex flex-col gap-4 rounded-2xl border border-[#d9d08a] bg-[#e8de88]/25 p-5 sm:flex-row sm:items-center sm:p-6"
+        >
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/70 text-primary">
             <PauseCircle aria-hidden="true" className="size-5" />
           </span>
-          <div>
+          <div className="min-w-0 flex-1">
             <h2 className="font-semibold">Pix com Pausa</h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Reserve um momento para revisar os dados antes de concluir um
               Pix.
             </p>
-            <Link
-              href="/pix"
-              className="mt-3 inline-flex min-h-9 items-center text-sm font-semibold text-primary hover:underline"
-            >
-              Saiba mais
-            </Link>
           </div>
+          <Link
+            href="/pix"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center self-start rounded-xl border border-primary/20 bg-white/70 px-4 text-sm font-semibold text-primary transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-auto"
+          >
+            Saiba mais
+          </Link>
         </article>
       </section>
 
