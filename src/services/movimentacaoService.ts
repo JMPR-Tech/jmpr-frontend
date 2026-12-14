@@ -40,6 +40,7 @@ function isMovimentacao(value: unknown, contaId: string): value is Movimentacao 
     !Number.isNaN(Date.parse(value.dataHora)) &&
     (value.descricao === undefined || typeof value.descricao === "string") &&
     (value.transacaoPixId === undefined ||
+      value.transacaoPixId === null ||
       (typeof value.transacaoPixId === "string" &&
         isUuid(value.transacaoPixId)))
   );
