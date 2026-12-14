@@ -112,6 +112,26 @@ export function hasSlowRequests() {
   return slowRequests > 0;
 }
 
+// Sessão expirada: uma rota que responde 401 avisa a área do cliente
+// (ver LogoutSync), que leva ao login. As rotas de /api/auth tratam o
+// próprio 401: no login é senha errada, no /me é só "sem sessão".
+const sessionExpiredListeners = new Set<() => void>();
+
+export function subscribeSessionExpired(listener: () => void) {
+  sessionExpiredListeners.add(listener);
+  return () => {
+    sessionExpiredListeners.delete(listener);
+  };
+}
+
+function isSessionExpired(error: unknown) {
+  return (
+    axios.isAxiosError(error) &&
+    error.response?.status === 401 &&
+    !error.config?.url?.startsWith("/api/auth/")
+  );
+}
+
 type RequestTracking = {
   timer: ReturnType<typeof setTimeout>;
   slow: boolean;
@@ -184,6 +204,10 @@ apiClient.interceptors.response.use(
       tracking.set(config, { ...tracking.get(config)!, retried: true });
       await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
       return apiClient.request(config);
+    }
+
+    if (isSessionExpired(error)) {
+      sessionExpiredListeners.forEach((listener) => listener());
     }
 
     return Promise.reject(toApiError(error));
