@@ -1,4 +1,11 @@
-import axios from "axios";
+import axios, { type InternalAxiosRequestConfig } from "axios";
+
+// A API fica num plano gratuito que dorme sem uso: a primeira chamada pode
+// levar até 1 minuto enquanto o servidor inicia.
+const SERVER_STARTING_MESSAGE =
+  "A conexão ainda está sendo estabelecida. Aguarde alguns instantes e tente novamente.";
+const SLOW_REQUEST_MS = 5_000;
+const RETRY_DELAY_MS = 2_000;
 
 export class ApiError extends Error {
   constructor(
@@ -55,6 +62,9 @@ function toApiError(error: unknown): ApiError {
       status,
     );
   }
+  if (status === 502 || status === 503 || status === 504) {
+    return new ApiError(SERVER_STARTING_MESSAGE, status);
+  }
   if (status !== undefined && status >= 500) {
     return new ApiError(
       "O serviço está temporariamente indisponível. Tente novamente mais tarde.",
@@ -62,9 +72,12 @@ function toApiError(error: unknown): ApiError {
     );
   }
   if (status === undefined) {
-    return new ApiError(
-      "Não foi possível conectar à API. Verifique sua conexão e tente novamente.",
-    );
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      return new ApiError(
+        "Sem conexão com a internet. Verifique sua conexão e tente novamente.",
+      );
+    }
+    return new ApiError(SERVER_STARTING_MESSAGE);
   }
 
   return new ApiError(
@@ -79,15 +92,100 @@ export function getApiErrorMessage(error: unknown) {
     : "Não foi possível concluir a solicitação. Tente novamente.";
 }
 
+// Requisições lentas: avisa a tela (ver ServerWakeNotice) enquanto o servidor acorda.
+let slowRequests = 0;
+const slowListeners = new Set<() => void>();
+
+function changeSlowRequests(delta: number) {
+  slowRequests = Math.max(0, slowRequests + delta);
+  slowListeners.forEach((listener) => listener());
+}
+
+export function subscribeSlowRequests(listener: () => void) {
+  slowListeners.add(listener);
+  return () => {
+    slowListeners.delete(listener);
+  };
+}
+
+export function hasSlowRequests() {
+  return slowRequests > 0;
+}
+
+type RequestTracking = {
+  timer: ReturnType<typeof setTimeout>;
+  slow: boolean;
+  retried?: boolean;
+};
+const tracking = new WeakMap<InternalAxiosRequestConfig, RequestTracking>();
+
+function startTracking(config: InternalAxiosRequestConfig) {
+  const previous = tracking.get(config);
+  const current: RequestTracking = {
+    retried: previous?.retried,
+    slow: false,
+    timer: setTimeout(() => {
+      current.slow = true;
+      changeSlowRequests(1);
+    }, SLOW_REQUEST_MS),
+  };
+  tracking.set(config, current);
+  return config;
+}
+
+function stopTracking(config: InternalAxiosRequestConfig | undefined) {
+  const current = config ? tracking.get(config) : undefined;
+  if (!current) {
+    return;
+  }
+  clearTimeout(current.timer);
+  if (current.slow) {
+    current.slow = false;
+    changeSlowRequests(-1);
+  }
+}
+
+// Só consultas (GET) são repetidas: repetir um envio poderia duplicar um Pix ou depósito.
+function shouldRetry(error: unknown) {
+  if (!axios.isAxiosError(error) || !error.config) {
+    return false;
+  }
+  const status = error.response?.status;
+  const startingUp =
+    status === undefined || status === 502 || status === 503 || status === 504;
+  return (
+    startingUp &&
+    error.config.method?.toLowerCase() === "get" &&
+    !tracking.get(error.config)?.retried
+  );
+}
+
 export const apiClient = axios.create({
   baseURL: "/backend-api",
-  timeout: 30_000,
+  // Tempo suficiente para o servidor acordar.
+  timeout: 90_000,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
+apiClient.interceptors.request.use(startTracking);
+
 apiClient.interceptors.response.use(
-  (response) => response,
-  (error: unknown) => Promise.reject(toApiError(error)),
+  (response) => {
+    stopTracking(response.config);
+    return response;
+  },
+  async (error: unknown) => {
+    const config = axios.isAxiosError(error) ? error.config : undefined;
+    stopTracking(config);
+
+    if (config && shouldRetry(error)) {
+      tracking.set(config, { ...tracking.get(config)!, retried: true });
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+      return apiClient.request(config);
+    }
+
+    return Promise.reject(toApiError(error));
+  },
 );
