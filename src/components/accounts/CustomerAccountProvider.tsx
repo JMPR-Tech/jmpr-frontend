@@ -7,8 +7,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import { ApiError, getApiErrorMessage } from "@/lib/api";
-import { getCurrentClientId } from "@/lib/currentClient";
+import { getCurrentClientId, saveCurrentClientId } from "@/lib/currentClient";
+import { buscarSessao } from "@/services/authService";
 import { buscarClientePorId } from "@/services/clienteService";
 import {
   buscarConta,
@@ -63,6 +65,7 @@ export function CustomerAccountProvider({
 }: {
   children: ReactNode;
 }) {
+  const router = useRouter();
   const [refreshKey, setRefreshKey] = useState(0);
   const [data, setData] = useState<Omit<CustomerAccountData, "refresh">>({
     clientId: null,
@@ -79,27 +82,32 @@ export function CustomerAccountProvider({
 
   useEffect(() => {
     let active = true;
-    const clientId = getCurrentClientId();
+    const storedClientId = getCurrentClientId();
+    let resolvedClientId = storedClientId ?? "";
 
     setData({
-      clientId,
+      clientId: storedClientId,
       customer: null,
-      customerStatus: clientId ? "loading" : "missing-id",
+      customerStatus: "loading",
       customerError: null,
       account: null,
-      accountStatus: clientId ? "loading" : "missing-id",
+      accountStatus: "loading",
       accountError: null,
       balance: null,
-      balanceStatus: clientId ? "loading" : "unavailable",
+      balanceStatus: "loading",
       balanceError: null,
     });
 
-    if (!clientId) {
-      return () => {
-        active = false;
-      };
+    // A aba guarda o cliente do login; numa aba nova, pergunta ao backend
+    // se já existe sessão aberta (cookie do login) antes de mandar ao login.
+    async function resolveClientId() {
+      if (storedClientId) {
+        return storedClientId;
+      }
+
+      const sessao = await buscarSessao();
+      return sessao?.id && saveCurrentClientId(sessao.id) ? sessao.id : null;
     }
-    const resolvedClientId = clientId;
 
     async function loadCustomer() {
       try {
@@ -229,13 +237,54 @@ export function CustomerAccountProvider({
       }
     }
 
-    void loadCustomer();
-    void loadAccount();
+    async function load() {
+      let clientId: string | null;
+      try {
+        clientId = await resolveClientId();
+      } catch (error: unknown) {
+        if (active) {
+          const message = getApiErrorMessage(error);
+          setData((current) => ({
+            ...current,
+            customerStatus: "error",
+            customerError: message,
+            accountStatus: "error",
+            accountError: message,
+            balanceStatus: "unavailable",
+          }));
+        }
+        return;
+      }
+
+      if (!active) {
+        return;
+      }
+
+      if (!clientId) {
+        setData((current) => ({
+          ...current,
+          clientId: null,
+          customerStatus: "missing-id",
+          accountStatus: "missing-id",
+          balanceStatus: "unavailable",
+        }));
+        // Sem cliente na aba nem sessão no backend: leva ao login.
+        router.replace("/login");
+        return;
+      }
+
+      resolvedClientId = clientId;
+      setData((current) => ({ ...current, clientId }));
+      void loadCustomer();
+      void loadAccount();
+    }
+
+    void load();
 
     return () => {
       active = false;
     };
-  }, [refreshKey]);
+  }, [refreshKey, router]);
 
   return (
     <CustomerAccountContext.Provider
