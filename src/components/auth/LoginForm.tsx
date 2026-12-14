@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { Suspense, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
+import { SessionExpiredNotice } from "@/components/auth/SessionExpiredNotice";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api";
 import { saveCurrentClientId } from "@/lib/currentClient";
@@ -108,6 +109,10 @@ export function LoginForm() {
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
         Acesse sua conta para continuar.
       </p>
+
+      <Suspense fallback={null}>
+        <SessionExpiredNotice />
+      </Suspense>
 
       <div
         role="form"
