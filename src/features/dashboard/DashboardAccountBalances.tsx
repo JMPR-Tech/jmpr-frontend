@@ -9,7 +9,7 @@ type DashboardAccountBalancesProps = {
   availableBalance: number | null;
   balanceStatus: ResourceStatus;
   balanceError: string | null;
-  awaitingVerification: number;
+  awaitingVerification: number | null;
 };
 
 export function DashboardAccountBalances({
@@ -61,11 +61,16 @@ export function DashboardAccountBalances({
       </div>
       <div className="min-w-0">
         <p className="text-xs font-medium text-white/70">
-          Aguardando verificação · demonstrativo
+          Aguardando verificação
         </p>
         <p className="mt-1 text-lg font-semibold sm:text-2xl">
-          <MoneyAmount value={awaitingVerification} />
+          {awaitingVerification === null ? (
+            "—"
+          ) : (
+            <MoneyAmount value={awaitingVerification} />
+          )}
         </p>
+        <p className="mt-1 text-xs text-white/70">Pix desta sessão</p>
       </div>
     </div>
   );

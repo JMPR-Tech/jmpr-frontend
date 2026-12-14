@@ -10,7 +10,6 @@ import {
   allNavigation,
   isNavigationItemActive,
 } from "@/components/layout/navigation";
-import { dashboardMockData } from "@/features/dashboard/mockData";
 import { useLogout } from "@/hooks/useLogout";
 
 function getInitials(name: string) {
@@ -23,19 +22,17 @@ function getInitials(name: string) {
     .toLocaleUpperCase("pt-BR");
 }
 
+// Ainda não há notificações na API: o sino leva aos alertas de segurança.
 function NotificationsButton() {
   return (
-    <button
-      type="button"
-      aria-label={`Notificações, ${dashboardMockData.unreadNotifications} não lidas`}
+    <Link
+      href="/seguranca"
+      aria-label="Alertas de segurança"
+      title="Alertas de segurança"
       className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Bell aria-hidden="true" className="size-5" />
-      <span
-        aria-hidden="true"
-        className="absolute right-2.5 top-2.5 size-2 rounded-full border-2 border-background bg-primary"
-      />
-    </button>
+    </Link>
   );
 }
 
