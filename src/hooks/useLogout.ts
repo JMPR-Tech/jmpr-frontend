@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clearCurrentClientId } from "@/lib/currentClient";
 import { clearCurrentPixOperations } from "@/lib/currentPixOperations";
+import { notifyLogout } from "@/lib/sessionBroadcast";
 import { sair } from "@/services/authService";
 
 export function useLogout() {
@@ -23,6 +24,7 @@ export function useLogout() {
     } finally {
       clearCurrentClientId();
       clearCurrentPixOperations();
+      notifyLogout();
       router.replace("/login");
     }
   }, [isLoggingOut, router]);
