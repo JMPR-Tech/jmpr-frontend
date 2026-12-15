@@ -138,19 +138,3 @@ export function clearCurrentPixOperations() {
   window.sessionStorage.removeItem(PIX_OPERATIONS_KEY);
   notifyChange();
 }
-
-export function removeCurrentPixOperation(id: string) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  const updated = getCurrentPixOperations().filter(
-    (operation) => operation.pix.id !== id,
-  );
-  if (updated.length === 0) {
-    window.sessionStorage.removeItem(PIX_OPERATIONS_KEY);
-    return;
-  }
-
-  window.sessionStorage.setItem(PIX_OPERATIONS_KEY, JSON.stringify(updated));
-}
