@@ -88,6 +88,14 @@ export function saveCurrentPixOperation(
   window.sessionStorage.setItem(PIX_OPERATIONS_KEY, JSON.stringify(updated));
 }
 
+export function clearCurrentPixOperations() {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.sessionStorage.removeItem(PIX_OPERATIONS_KEY);
+}
+
 export function removeCurrentPixOperation(id: string) {
   if (typeof window === "undefined") {
     return;

@@ -20,6 +20,18 @@ export function saveCurrentClientId(id: string | undefined) {
   }
 }
 
+export function clearCurrentClientId() {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    window.sessionStorage.removeItem(CURRENT_CLIENT_ID_KEY);
+  } catch {
+    // Sem acesso ao sessionStorage: não há o que limpar.
+  }
+}
+
 export function getCurrentClientId() {
   if (typeof window === "undefined") {
     return null;

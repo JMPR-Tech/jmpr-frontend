@@ -12,3 +12,16 @@ export type SaldoResponseDTO = {
   contaId?: string;
   saldoDisponivel?: number;
 };
+
+export type ConfiguracaoSegurancaRequestDTO = {
+  modoProtecaoAtivo: boolean;
+  horarioProtecaoInicio: string | null;
+  horarioProtecaoFim: string | null;
+};
+
+export type ConfiguracaoSegurancaResponseDTO = {
+  contaId?: string;
+  modoProtecaoAtivo?: boolean;
+  horarioProtecaoInicio?: string | null;
+  horarioProtecaoFim?: string | null;
+};

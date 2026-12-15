@@ -42,7 +42,7 @@ function getStatusLabel(status: StatusPix) {
 
 function getDateLabel(value: string | null | undefined) {
   if (!value) {
-    return "Não informada pela API";
+    return "—";
   }
   const date = new Date(value);
   return Number.isNaN(date.getTime())
@@ -89,7 +89,7 @@ export function PixConfirmationDialog({
   const requestedValue =
     typeof transfer.valor === "number"
       ? formatCurrency(transfer.valor)
-      : "Não informado pela API";
+      : "—";
 
   return (
     <SecurityDialog
@@ -146,7 +146,7 @@ export function PixConfirmationDialog({
             Destinatário
           </dt>
           <dd className="mt-1 text-sm font-semibold">
-            {transfer.nomeDestinatario || "Não informado pela API"}
+            {transfer.nomeDestinatario || "—"}
           </dd>
         </div>
         <div>
@@ -154,7 +154,7 @@ export function PixConfirmationDialog({
             Chave Pix
           </dt>
           <dd className="mt-1 break-all text-sm font-semibold">
-            {transfer.chavePixMascarada || "Ocultada pela API"}
+            {transfer.chavePixMascarada || "—"}
           </dd>
         </div>
         <div>
@@ -194,7 +194,7 @@ export function PixConfirmationDialog({
                 ? "Alto"
                 : transfer.classificacaoRisco === "BAIXO"
                   ? "Baixo"
-                  : "Não informada pela API"}
+                  : "—"}
             </dd>
           </div>
         ) : null}

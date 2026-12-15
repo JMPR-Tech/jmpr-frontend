@@ -10,7 +10,7 @@ function getAccountType(value: string | undefined) {
   if (value === "POUPANCA") {
     return "Poupança";
   }
-  return "Não informado pela API";
+  return "—";
 }
 
 function getAccountStatus(value: string | undefined) {
@@ -23,12 +23,12 @@ function getAccountStatus(value: string | undefined) {
   if (value === "ENCERRADA") {
     return "Encerrada";
   }
-  return "Não informado pela API";
+  return "—";
 }
 
 function formatCreationDate(value: string | undefined) {
   if (!value) {
-    return "Não informada pela API";
+    return "—";
   }
 
   const date = value.slice(0, 10);
@@ -68,13 +68,13 @@ export function AccountDetails() {
       value:
         account?.nomeCliente ??
         customer?.nomeCompleto ??
-        "Não informado pela API",
+        "—",
     },
-    { label: "Instituição", value: "Não informada pela API" },
-    { label: "Agência", value: "Não informada pela API" },
+    { label: "Instituição", value: "Jumper Guard" },
+    { label: "Agência", value: "0001" },
     {
       label: "Conta",
-      value: account?.numeroConta ?? "Não informada pela API",
+      value: account?.numeroConta ?? "—",
     },
     { label: "Tipo", value: getAccountType(account?.tipo) },
     { label: "Status", value: getAccountStatus(account?.status) },

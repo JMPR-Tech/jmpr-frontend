@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ApiError, getApiErrorMessage } from "@/lib/api";
+import { getCurrentClientId } from "@/lib/currentClient";
 import {
   buscarConversa,
   enviarMensagem,
@@ -13,6 +14,7 @@ import { ChatInput } from "@/features/assistant/ChatInput";
 import { ChatMessage, type Message } from "@/features/assistant/ChatMessage";
 import { SuggestedQuestions } from "@/features/assistant/SuggestedQuestions";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
+import { useCustomerAccount } from "@/components/accounts/CustomerAccountProvider";
 
 function toChatMessages(mensagens: Mensagem[]): Message[] {
   return mensagens.map((mensagem) => ({
@@ -20,6 +22,15 @@ function toChatMessages(mensagens: Mensagem[]): Message[] {
     sender: mensagem.tipo === "CLIENTE" ? "user" : "assistant",
     text: mensagem.conteudo,
   }));
+}
+
+// O backend só mostra as conversas do próprio cliente, então toda chamada leva o id da sessão.
+function requireClientId() {
+  const clientId = getCurrentClientId();
+  if (!clientId) {
+    throw new ApiError("Entre na sua conta para usar o assistente.", 401);
+  }
+  return clientId;
 }
 
 function getConversationLabel(conversa: Conversa) {
@@ -35,6 +46,8 @@ function getConversationLabel(conversa: Conversa) {
 
 export function AssistantChat() {
   const { hideBalances } = usePreferences();
+  // O id pode chegar depois da montagem (sessão confirmada pelo /me).
+  const { clientId } = useCustomerAccount();
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversations, setConversations] = useState<Conversa[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState("");
@@ -56,10 +69,15 @@ export function AssistantChat() {
 
   useEffect(() => {
     let active = true;
+    if (!clientId) {
+      return () => {
+        active = false;
+      };
+    }
 
     async function loadHistory() {
       try {
-        const history = await listarConversas();
+        const history = await listarConversas(requireClientId());
         if (!active) {
           return;
         }
@@ -82,7 +100,10 @@ export function AssistantChat() {
         setSelectedConversationId(mostRecent.id);
         setConversationStatus("loading");
         try {
-          const conversation = await buscarConversa(mostRecent.id);
+          const conversation = await buscarConversa(
+            mostRecent.id,
+            requireClientId(),
+          );
           if (active && requestId === selectionRequestRef.current) {
             setMessages(toChatMessages(conversation.mensagens));
             setConversationStatus("ready");
@@ -113,7 +134,7 @@ export function AssistantChat() {
       active = false;
       selectionRequestRef.current += 1;
     };
-  }, []);
+  }, [clientId]);
 
   useEffect(() => {
     const conversation = conversationRef.current;
@@ -125,7 +146,7 @@ export function AssistantChat() {
 
   async function refreshHistory() {
     try {
-      const history = await listarConversas();
+      const history = await listarConversas(requireClientId());
       setConversations(history);
       setHistoryStatus("ready");
       setHistoryError(null);
@@ -151,7 +172,7 @@ export function AssistantChat() {
     setMessages([]);
     setConversationStatus("loading");
     try {
-      const conversation = await buscarConversa(id);
+      const conversation = await buscarConversa(id, requireClientId());
       if (requestId === selectionRequestRef.current) {
         setMessages(toChatMessages(conversation.mensagens));
         setConversationStatus("ready");
@@ -193,6 +214,7 @@ export function AssistantChat() {
 
     try {
       const response = await enviarMensagem({
+        clienteId: requireClientId(),
         conversaId: selectedConversationId || undefined,
         mensagem: question,
       });

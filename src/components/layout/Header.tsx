@@ -10,7 +10,7 @@ import {
   allNavigation,
   isNavigationItemActive,
 } from "@/components/layout/navigation";
-import { dashboardMockData } from "@/features/dashboard/mockData";
+import { useLogout } from "@/hooks/useLogout";
 
 function getInitials(name: string) {
   return name
@@ -22,19 +22,17 @@ function getInitials(name: string) {
     .toLocaleUpperCase("pt-BR");
 }
 
+// Ainda não há notificações na API: o sino leva aos alertas de segurança.
 function NotificationsButton() {
   return (
-    <button
-      type="button"
-      aria-label={`Notificações, ${dashboardMockData.unreadNotifications} não lidas`}
+    <Link
+      href="/seguranca"
+      aria-label="Alertas de segurança"
+      title="Alertas de segurança"
       className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Bell aria-hidden="true" className="size-5" />
-      <span
-        aria-hidden="true"
-        className="absolute right-2.5 top-2.5 size-2 rounded-full border-2 border-background bg-primary"
-      />
-    </button>
+    </Link>
   );
 }
 
@@ -47,6 +45,7 @@ export function Header() {
 function HeaderContent({ pathname }: { pathname: string }) {
   const { customer, customerStatus, account } = useCustomerAccount();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { logout, isLoggingOut } = useLogout();
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const currentPage =
@@ -185,7 +184,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
             </button>
           </div>
           <nav aria-label="Menu principal" className="space-y-1">
-            {allNavigation.map(({ href, label, icon: Icon }) => {
+            {allNavigation.map(({ href, label, icon: Icon, action }) => {
               const active = isNavigationItemActive(pathname, href);
               const className = `flex min-h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium ${
                 active
@@ -198,6 +197,22 @@ function HeaderContent({ pathname }: { pathname: string }) {
                   {label}
                 </>
               );
+
+              if (action === "logout") {
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => void logout()}
+                    disabled={isLoggingOut}
+                    aria-busy={isLoggingOut}
+                    className={`${className} w-full text-left disabled:opacity-60`}
+                  >
+                    <Icon aria-hidden="true" className="size-5" />
+                    {isLoggingOut ? "Saindo..." : label}
+                  </button>
+                );
+              }
 
               return href ? (
                 <Link

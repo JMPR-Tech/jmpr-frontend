@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, ShieldCheck, WalletCards } from "lucide-react";
 import { MoneyAmount } from "@/components/preferences/MoneyAmount";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
 import { useCustomerAccount } from "@/components/accounts/CustomerAccountProvider";
-import { accountMockData } from "@/mocks/accountMockData";
+import { DepositDialog } from "@/features/accounts/DepositDialog";
+import { usePendingVerification } from "@/hooks/usePendingVerification";
 
 export function AccountBalanceCard() {
   const { hideBalances, setHideBalances } = usePreferences();
@@ -18,6 +20,8 @@ export function AccountBalanceCard() {
     balanceError,
     refresh,
   } = useCustomerAccount();
+  const [depositOpen, setDepositOpen] = useState(false);
+  const pendingVerification = usePendingVerification();
   const maskedAccountNumber = account?.numeroConta
     ? `•••• ${account.numeroConta.slice(-4)}`
     : null;
@@ -102,13 +106,16 @@ export function AccountBalanceCard() {
           </div>
           <div>
             <p className="text-xs font-medium text-white/70">
-              Aguardando verificação · demonstrativo
+              Aguardando verificação
             </p>
             <p className="mt-1 text-lg font-semibold sm:text-2xl">
-              <MoneyAmount
-                value={accountMockData.demonstration.awaitingVerification}
-              />
+              {pendingVerification ? (
+                <MoneyAmount value={pendingVerification.total} />
+              ) : (
+                "—"
+              )}
             </p>
+            <p className="mt-1 text-xs text-white/70">Pix desta sessão</p>
           </div>
         </div>
 
@@ -127,13 +134,26 @@ export function AccountBalanceCard() {
           </div>
         )}
 
-        <Link
-          href="/extrato"
-          className="mt-5 inline-flex min-h-10 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-primary transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
-        >
-          Ver extrato
-        </Link>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            href="/extrato"
+            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-primary transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+          >
+            Ver extrato
+          </Link>
+          <button
+            type="button"
+            onClick={() => setDepositOpen(true)}
+            disabled={accountStatus !== "ready"}
+            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-primary transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Depositar
+          </button>
+        </div>
       </div>
+      {depositOpen ? (
+        <DepositDialog onClose={() => setDepositOpen(false)} />
+      ) : null}
     </section>
   );
 }

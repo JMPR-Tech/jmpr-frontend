@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Brand } from "@/components/layout/Brand";
+import { useLogout } from "@/hooks/useLogout";
 import {
   allNavigation,
   isNavigationItemActive,
@@ -10,10 +11,11 @@ import {
 
 function NavigationLinks() {
   const pathname = usePathname();
+  const { logout, isLoggingOut } = useLogout();
 
   return (
     <nav aria-label="Navegação principal" className="flex-1 space-y-1">
-      {allNavigation.map(({ href, label, icon: Icon }) => {
+      {allNavigation.map(({ href, label, icon: Icon, action }) => {
         const active = isNavigationItemActive(pathname, href);
         const className = `flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
           active
@@ -26,6 +28,22 @@ function NavigationLinks() {
             {label}
           </>
         );
+
+        if (action === "logout") {
+          return (
+            <button
+              key={label}
+              type="button"
+              onClick={() => void logout()}
+              disabled={isLoggingOut}
+              aria-busy={isLoggingOut}
+              className={`${className} w-full text-left disabled:opacity-60`}
+            >
+              <Icon aria-hidden="true" className="size-5 shrink-0" />
+              {isLoggingOut ? "Saindo..." : label}
+            </button>
+          );
+        }
 
         return href ? (
           <Link

@@ -12,6 +12,8 @@ import { ProtectionStatusSummary } from "@/features/security/ProtectionStatusSum
 import { SecurityAlertDetailsModal } from "@/features/security/SecurityAlertDetailsModal";
 import { SecurityAlerts } from "@/features/security/SecurityAlerts";
 import { SecurityGuidance } from "@/features/security/SecurityGuidance";
+import { buildSecurityHistory } from "@/features/security/securityHistory";
+import { useAvisosHorario } from "@/hooks/useAvisosHorario";
 import {
   getCurrentPixOperations,
   removeCurrentPixOperation,
@@ -27,12 +29,6 @@ import type {
   PixResponseDTO,
   StatusPix,
 } from "@/types/pix";
-import type { SecurityAlertMock } from "@/mocks/securityMockData";
-
-type SecurityCenterProps = {
-  initialAlerts: SecurityAlertMock[];
-};
-
 type SessionPix = PixResponseDTO & {
   id: string;
   contaOrigemId: string;
@@ -97,7 +93,7 @@ function getActionError(error: unknown) {
   return getApiErrorMessage(error);
 }
 
-export function SecurityCenter({ initialAlerts }: SecurityCenterProps) {
+export function SecurityCenter() {
   const { account, accountError, accountStatus } = useCustomerAccount();
   const [sessionOperations, setSessionOperations] =
     useState<SessionOperationsState>({
@@ -183,8 +179,10 @@ export function SecurityCenter({ initialAlerts }: SecurityCenterProps) {
         (operation) => operation.id === activePixDialog.transferId,
       ) ?? null
     : null;
+  const avisosHorario = useAvisosHorario(account?.id, accountStatus);
+  const history = buildSecurityHistory(operations, avisosHorario.warnings);
   const selectedAlert =
-    initialAlerts.find((alert) => alert.id === selectedAlertId) ?? null;
+    history.find((item) => item.id === selectedAlertId) ?? null;
 
   const closePixDialog = useCallback(() => {
     if (!operationInProgress.current) {
@@ -435,17 +433,20 @@ export function SecurityCenter({ initialAlerts }: SecurityCenterProps) {
         account={account}
         accountStatus={accountStatus}
         accountError={accountError}
+        state={avisosHorario}
       />
       <SecurityAlerts
-        alerts={initialAlerts}
-        onView={(alert) => setSelectedAlertId(alert.id)}
+        items={history}
+        status={avisosHorario.status}
+        error={avisosHorario.error}
+        onRetry={avisosHorario.retry}
+        onView={(item) => setSelectedAlertId(item.id)}
       />
       <SecurityGuidance />
 
       {selectedAlert ? (
         <SecurityAlertDetailsModal
-          alert={selectedAlert}
-          transfer={null}
+          item={selectedAlert}
           onClose={() => setSelectedAlertId(null)}
         />
       ) : null}

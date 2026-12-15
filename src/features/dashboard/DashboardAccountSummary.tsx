@@ -3,14 +3,9 @@
 import { WalletCards } from "lucide-react";
 import { useCustomerAccount } from "@/components/accounts/CustomerAccountProvider";
 import { DashboardAccountBalances } from "@/features/dashboard/DashboardAccountBalances";
+import { usePendingVerification } from "@/hooks/usePendingVerification";
 
-type DashboardAccountSummaryProps = {
-  awaitingVerification: number;
-};
-
-export function DashboardAccountSummary({
-  awaitingVerification,
-}: DashboardAccountSummaryProps) {
+export function DashboardAccountSummary() {
   const {
     account,
     accountStatus,
@@ -20,6 +15,7 @@ export function DashboardAccountSummary({
     balanceError,
     refresh,
   } = useCustomerAccount();
+  const pendingVerification = usePendingVerification();
 
   const accountMessage =
     accountStatus === "loading"
@@ -63,7 +59,7 @@ export function DashboardAccountSummary({
           availableBalance={balance}
           balanceStatus={balanceStatus}
           balanceError={balanceError}
-          awaitingVerification={awaitingVerification}
+          awaitingVerification={pendingVerification?.total ?? null}
         />
 
         {(accountStatus === "error" || balanceStatus === "error") && (

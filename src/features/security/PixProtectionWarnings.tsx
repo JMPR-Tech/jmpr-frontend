@@ -1,31 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import type { ResourceStatus } from "@/components/accounts/CustomerAccountProvider";
 import { formatCurrency, formatDateTime } from "@/features/pix/pixFormatting";
-import { getApiErrorMessage } from "@/lib/api";
-import { buscarAvisosHorario } from "@/services/pixService";
+import type { AvisosHorarioState } from "@/hooks/useAvisosHorario";
 import type { ContaResponseDTO } from "@/types/conta";
-import type { PixResponseDTO } from "@/types/pix";
 
 type PixProtectionWarningsProps = {
   account: ContaResponseDTO | null;
   accountStatus: ResourceStatus;
   accountError: string | null;
-};
-
-type WarningState = {
-  accountId: string | null;
-  refreshKey: number;
-  status: "loading" | "ready" | "error";
-  warnings: PixResponseDTO[];
-  error: string | null;
+  state: AvisosHorarioState;
 };
 
 function formatRequestDate(value: string | null | undefined) {
   if (!value) {
-    return "Horário não informado pela API";
+    return "—";
   }
 
   const date = new Date(value);
@@ -38,63 +28,8 @@ export function PixProtectionWarnings({
   account,
   accountStatus,
   accountError,
+  state,
 }: PixProtectionWarningsProps) {
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [state, setState] = useState<WarningState>({
-    accountId: null,
-    refreshKey: -1,
-    status: "loading",
-    warnings: [],
-    error: null,
-  });
-
-  useEffect(() => {
-    if (accountStatus !== "ready" || !account?.id) {
-      return;
-    }
-
-    let active = true;
-    const accountId = account.id;
-    void Promise.resolve()
-      .then(() => buscarAvisosHorario(accountId))
-      .then((warnings) => {
-        if (!Array.isArray(warnings)) {
-          throw new Error("A API retornou avisos em formato inválido.");
-        }
-
-        const accountWarnings = warnings.filter(
-          (warning) =>
-            !warning.contaOrigemId ||
-            warning.contaOrigemId.toLowerCase() ===
-              accountId.toLowerCase(),
-        );
-        if (active) {
-          setState({
-            accountId,
-            refreshKey,
-            status: "ready",
-            warnings: accountWarnings,
-            error: null,
-          });
-        }
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setState({
-            accountId,
-            refreshKey,
-            status: "error",
-            warnings: [],
-            error: getApiErrorMessage(error),
-          });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [account?.id, accountStatus, refreshKey]);
-
   const noAccountMessage =
     accountStatus === "loading"
       ? "Carregando conta..."
@@ -125,7 +60,7 @@ export function PixProtectionWarnings({
           {noAccountMessage}
         </p>
       ) :
-      state.accountId !== account.id || state.refreshKey !== refreshKey ? (
+      state.status === "loading" || state.status === "idle" ? (
         <p role="status" className="mt-3 text-sm text-muted-foreground">
           Carregando avisos...
         </p>
@@ -137,7 +72,7 @@ export function PixProtectionWarnings({
           <p className="text-destructive">{state.error}</p>
           <button
             type="button"
-            onClick={() => setRefreshKey((current) => current + 1)}
+            onClick={state.retry}
             className="mt-2 min-h-9 rounded-lg px-2 font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Tentar novamente
@@ -168,7 +103,7 @@ export function PixProtectionWarnings({
                         Destinatário
                       </dt>
                       <dd className="mt-1 font-medium">
-                        {warning.nomeDestinatario || "Não informado pela API"}
+                        {warning.nomeDestinatario || "—"}
                       </dd>
                     </div>
                     <div>
@@ -176,7 +111,7 @@ export function PixProtectionWarnings({
                       <dd className="mt-1 font-medium">
                         {typeof warning.valor === "number"
                           ? formatCurrency(warning.valor)
-                          : "Não informado pela API"}
+                          : "—"}
                       </dd>
                     </div>
                     <div>
@@ -184,7 +119,7 @@ export function PixProtectionWarnings({
                         Chave Pix
                       </dt>
                       <dd className="mt-1 break-all font-medium">
-                        {warning.chavePixMascarada || "Ocultada pela API"}
+                        {warning.chavePixMascarada || "—"}
                       </dd>
                     </div>
                     <div>
@@ -198,7 +133,7 @@ export function PixProtectionWarnings({
                     <div>
                       <dt className="text-xs text-muted-foreground">Status</dt>
                       <dd className="mt-1 font-medium">
-                        {warning.status ?? "Não informado pela API"}
+                        {warning.status ?? "—"}
                       </dd>
                     </div>
                   </dl>

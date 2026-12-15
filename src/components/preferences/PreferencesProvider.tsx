@@ -2,49 +2,75 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
-  useState,
+  useSyncExternalStore,
   type Dispatch,
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { securityMockData } from "@/mocks/securityMockData";
-
-export type ProtectionSchedulePreference = {
-  startTime: string;
-  endTime: string;
-};
 
 type PreferencesContextValue = {
-  modoProtecaoAtivo: boolean;
-  setModoProtecaoAtivo: Dispatch<SetStateAction<boolean>>;
-  pixPauseEnabled: boolean;
-  protectionSchedule: ProtectionSchedulePreference;
-  setProtectionSchedule: Dispatch<
-    SetStateAction<ProtectionSchedulePreference>
-  >;
   hideBalances: boolean;
   setHideBalances: Dispatch<SetStateAction<boolean>>;
 };
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
+// Preferência do aparelho: fica no navegador e vale para todas as abas.
+const HIDE_BALANCES_KEY = "jumper-guard:hide-balances";
+const listeners = new Set<() => void>();
+// Usado quando o navegador bloqueia o armazenamento.
+let memoryValue = false;
+
+function readHideBalances() {
+  try {
+    return window.localStorage.getItem(HIDE_BALANCES_KEY) === "true";
+  } catch {
+    return memoryValue;
+  }
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === HIDE_BALANCES_KEY) {
+      listener();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
 export function PreferencesProvider({ children }: { children: ReactNode }) {
-  const [modoProtecaoAtivo, setModoProtecaoAtivo] = useState(
-    securityMockData.modoProtecaoAtivo,
+  const hideBalances = useSyncExternalStore(
+    subscribe,
+    readHideBalances,
+    () => false,
   );
-  const [protectionSchedule, setProtectionSchedule] =
-    useState<ProtectionSchedulePreference>(securityMockData.schedule);
-  const [hideBalances, setHideBalances] = useState(false);
+
+  const setHideBalances = useCallback<Dispatch<SetStateAction<boolean>>>(
+    (value) => {
+      const next =
+        typeof value === "function" ? value(readHideBalances()) : value;
+      memoryValue = next;
+      try {
+        window.localStorage.setItem(HIDE_BALANCES_KEY, String(next));
+      } catch {
+        // Sem acesso ao armazenamento: a escolha vale só até recarregar.
+      }
+      listeners.forEach((listener) => listener());
+    },
+    [],
+  );
 
   return (
     <PreferencesContext.Provider
       value={{
-        modoProtecaoAtivo,
-        setModoProtecaoAtivo,
-        pixPauseEnabled: modoProtecaoAtivo,
-        protectionSchedule,
-        setProtectionSchedule,
         hideBalances,
         setHideBalances,
       }}
