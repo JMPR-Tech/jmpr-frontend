@@ -16,7 +16,6 @@ import { buildSecurityHistory } from "@/features/security/securityHistory";
 import { useAvisosHorario } from "@/hooks/useAvisosHorario";
 import {
   getCurrentPixOperations,
-  removeCurrentPixOperation,
   saveCurrentPixOperation,
 } from "@/lib/currentPixOperations";
 import { ApiError, getApiErrorMessage } from "@/lib/api";
@@ -199,15 +198,10 @@ export function SecurityCenter() {
       ),
     }));
 
+    // Guarda também o status final: a tela de Pix usa este registro para
+    // deixar de mostrar o Pix como pendente.
     try {
-      if (
-        operation.status === "AGUARDANDO_VERIFICACAO" ||
-        operation.status === "AGUARDANDO_CONFIRMACAO"
-      ) {
-        saveCurrentPixOperation(operation, operation.contaOrigemId);
-      } else {
-        removeCurrentPixOperation(operation.id);
-      }
+      saveCurrentPixOperation(operation, operation.contaOrigemId);
     } catch {
       setActionError(
         "A API atualizou o Pix, mas não foi possível guardar o estado nesta aba.",
