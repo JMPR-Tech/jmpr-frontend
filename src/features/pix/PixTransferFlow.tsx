@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import {
@@ -21,7 +21,13 @@ import {
   formatCurrency,
   formatDateTime,
 } from "@/features/pix/pixFormatting";
-import { removeCurrentPixOperation, saveCurrentPixOperation } from "@/lib/currentPixOperations";
+import {
+  getCurrentPixOperationsSnapshot,
+  parsePixOperations,
+  saveCurrentPixOperation,
+  subscribeCurrentPixOperations,
+  updateTrackedPixOperation,
+} from "@/lib/currentPixOperations";
 import { ApiError, getApiErrorMessage } from "@/lib/api";
 import {
   CPF_RULE_MESSAGE,
@@ -120,6 +126,44 @@ function getStatusLabel(status: StatusPix | undefined) {
   }
 }
 
+// O status do Pix só avança (verificação → confirmação → concluído ou
+// cancelado), então vale o mais avançado entre a tela e o guardado na aba.
+const statusOrder: Record<StatusPix, number> = {
+  AGUARDANDO_VERIFICACAO: 0,
+  AGUARDANDO_CONFIRMACAO: 1,
+  CONCLUIDA: 2,
+  CANCELADA: 2,
+};
+
+function isFinalStatus(status: StatusPix | undefined) {
+  return status === "CONCLUIDA" || status === "CANCELADA";
+}
+
+// A Central de Segurança verifica, confirma ou cancela o Pix e guarda a
+// resposta da API na aba; aqui a tela de Pix passa a usar esse status.
+function withLatestStatus(
+  transaction: PixResponseDTO | null,
+  storedOperations: string | null,
+) {
+  if (!transaction?.id || !transaction.status) {
+    return transaction;
+  }
+
+  let stored: PixResponseDTO | undefined;
+  try {
+    stored = parsePixOperations(storedOperations).find(
+      (operation) => operation.pix.id === transaction.id,
+    )?.pix;
+  } catch {
+    return transaction;
+  }
+
+  return stored?.status &&
+    statusOrder[stored.status] > statusOrder[transaction.status]
+    ? { ...transaction, ...stored }
+    : transaction;
+}
+
 function getRiskLabel(transaction: PixResponseDTO) {
   if (transaction.classificacaoRisco === "ALTO") {
     return "Alto";
@@ -213,13 +257,28 @@ export function PixTransferFlow() {
   const [keyValue, setKeyValue] = useState("");
   const [amountValue, setAmountValue] = useState("");
   const [description, setDescription] = useState("");
-  const [transaction, setTransaction] = useState<PixResponseDTO | null>(null);
+  const [localTransaction, setTransaction] = useState<PixResponseDTO | null>(
+    null,
+  );
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const [showValidationErrors, setShowValidationErrors] = useState(false);
   const [formError, setFormError] = useState("");
   const [operationError, setOperationError] = useState("");
   const operationInProgress = useRef(false);
+  const storedOperations = useSyncExternalStore(
+    subscribeCurrentPixOperations,
+    getCurrentPixOperationsSnapshot,
+    () => null,
+  );
+  const transaction = useMemo(
+    () => withLatestStatus(localTransaction, storedOperations),
+    [localTransaction, storedOperations],
+  );
+  // Pix concluído ou cancelado fora desta tela (na Central de Segurança):
+  // mostra o resultado, com o botão para uma nova transferência.
+  const step =
+    currentStep !== 0 && isFinalStatus(transaction?.status) ? 3 : currentStep;
   const accountId = account?.id;
   const amount = parseAmount(amountValue);
   const keyIsCpf = keyType === "CPF";
@@ -327,10 +386,10 @@ export function PixTransferFlow() {
       ) {
         setCurrentStep(3);
         try {
-          removeCurrentPixOperation(updatedPix.id);
+          updateTrackedPixOperation(updatedPix, accountId);
         } catch {
           setOperationError(
-            "A API atualizou o Pix, mas não foi possível limpar os dados guardados nesta aba.",
+            "A API atualizou o Pix, mas não foi possível atualizar os dados guardados nesta aba.",
           );
         }
       } else if (updatedPix.status === "AGUARDANDO_VERIFICACAO") {
@@ -381,10 +440,10 @@ export function PixTransferFlow() {
       ) {
         setCurrentStep(3);
         try {
-          removeCurrentPixOperation(updatedPix.id);
+          updateTrackedPixOperation(updatedPix, accountId);
         } catch {
           setOperationError(
-            "A API atualizou o Pix, mas não foi possível limpar os dados guardados nesta aba.",
+            "A API atualizou o Pix, mas não foi possível atualizar os dados guardados nesta aba.",
           );
         }
       } else {
@@ -429,9 +488,9 @@ export function PixTransferFlow() {
       aria-label="Fluxo de transferência Pix"
       className="min-w-0 rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-8"
     >
-      <PixProgress currentStep={currentStep} />
+      <PixProgress currentStep={step} />
 
-      {currentStep === 0 ? (
+      {step === 0 ? (
         <form noValidate onSubmit={startAnalysis}>
           <div className="flex items-start gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-4">
             <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -635,7 +694,7 @@ export function PixTransferFlow() {
         </form>
       ) : null}
 
-      {currentStep === 1 && isAnalyzing ? (
+      {step === 1 && isAnalyzing ? (
         <div
           role="status"
           aria-live="polite"
@@ -653,7 +712,7 @@ export function PixTransferFlow() {
         </div>
       ) : null}
 
-      {currentStep === 1 &&
+      {step === 1 &&
       !isAnalyzing &&
       transaction?.status === "AGUARDANDO_CONFIRMACAO" ? (
         <div>
@@ -688,7 +747,7 @@ export function PixTransferFlow() {
         </div>
       ) : null}
 
-      {currentStep === 1 &&
+      {step === 1 &&
       !isAnalyzing &&
       transaction?.status === "AGUARDANDO_VERIFICACAO" ? (
         <div>
@@ -734,7 +793,7 @@ export function PixTransferFlow() {
         </div>
       ) : null}
 
-      {currentStep === 1 &&
+      {step === 1 &&
       !isAnalyzing &&
       transaction &&
       transaction.status !== "AGUARDANDO_CONFIRMACAO" &&
@@ -750,7 +809,7 @@ export function PixTransferFlow() {
         </div>
       ) : null}
 
-      {currentStep === 2 &&
+      {step === 2 &&
       transaction?.status === "AGUARDANDO_CONFIRMACAO" ? (
         <div>
           <div className="flex items-start gap-3 rounded-2xl border border-primary/15 bg-surface/40 p-4">
@@ -809,7 +868,7 @@ export function PixTransferFlow() {
         </div>
       ) : null}
 
-      {currentStep === 3 && transaction ? (
+      {step === 3 && transaction ? (
         <div>
           {transaction.status === "CONCLUIDA" ? (
             <div className="flex size-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-700">

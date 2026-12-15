@@ -1,6 +1,12 @@
 import type { PixResponseDTO, StatusPix } from "@/types/pix";
 
 const PIX_OPERATIONS_KEY = "jumper-guard:pix-operations";
+// O sessionStorage não avisa a própria aba quando muda: este evento avisa
+// as telas abertas (Pix, Segurança) para mostrarem o status mais recente.
+const PIX_OPERATIONS_CHANGE_EVENT = "jumper-guard:pix-operations-change";
+// Guarda também os Pix já concluídos ou cancelados (para a tela de Pix e o
+// histórico de segurança), limitado aos mais recentes.
+const MAX_PIX_OPERATIONS = 20;
 const statuses: StatusPix[] = [
   "AGUARDANDO_VERIFICACAO",
   "AGUARDANDO_CONFIRMACAO",
@@ -47,12 +53,13 @@ function isCurrentPixOperation(value: unknown): value is CurrentPixOperation {
   );
 }
 
-export function getCurrentPixOperations(): CurrentPixOperation[] {
-  if (typeof window === "undefined") {
-    return [];
-  }
+function notifyChange() {
+  window.dispatchEvent(new Event(PIX_OPERATIONS_CHANGE_EVENT));
+}
 
-  const stored = window.sessionStorage.getItem(PIX_OPERATIONS_KEY);
+export function parsePixOperations(
+  stored: string | null,
+): CurrentPixOperation[] {
   if (!stored) {
     return [];
   }
@@ -63,6 +70,29 @@ export function getCurrentPixOperations(): CurrentPixOperation[] {
   }
 
   return parsed;
+}
+
+export function getCurrentPixOperations(): CurrentPixOperation[] {
+  if (typeof window === "undefined") {
+    return [];
+  }
+
+  return parsePixOperations(window.sessionStorage.getItem(PIX_OPERATIONS_KEY));
+}
+
+// Para useSyncExternalStore: o texto guardado muda a cada atualização.
+export function getCurrentPixOperationsSnapshot() {
+  try {
+    return window.sessionStorage.getItem(PIX_OPERATIONS_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeCurrentPixOperations(listener: () => void) {
+  window.addEventListener(PIX_OPERATIONS_CHANGE_EVENT, listener);
+  return () =>
+    window.removeEventListener(PIX_OPERATIONS_CHANGE_EVENT, listener);
 }
 
 export function saveCurrentPixOperation(
@@ -84,8 +114,20 @@ export function saveCurrentPixOperation(
   const updated = [
     operation,
     ...operations.filter((current) => current.pix.id !== pix.id),
-  ];
+  ].slice(0, MAX_PIX_OPERATIONS);
   window.sessionStorage.setItem(PIX_OPERATIONS_KEY, JSON.stringify(updated));
+  notifyChange();
+}
+
+// Atualiza o status de um Pix que esta aba já acompanha (o de baixo risco,
+// confirmado direto na tela de Pix, não entra na lista).
+export function updateTrackedPixOperation(
+  pix: PixResponseDTO,
+  accountId: string,
+) {
+  if (getCurrentPixOperations().some((current) => current.pix.id === pix.id)) {
+    saveCurrentPixOperation(pix, accountId);
+  }
 }
 
 export function clearCurrentPixOperations() {
@@ -94,20 +136,5 @@ export function clearCurrentPixOperations() {
   }
 
   window.sessionStorage.removeItem(PIX_OPERATIONS_KEY);
-}
-
-export function removeCurrentPixOperation(id: string) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  const updated = getCurrentPixOperations().filter(
-    (operation) => operation.pix.id !== id,
-  );
-  if (updated.length === 0) {
-    window.sessionStorage.removeItem(PIX_OPERATIONS_KEY);
-    return;
-  }
-
-  window.sessionStorage.setItem(PIX_OPERATIONS_KEY, JSON.stringify(updated));
+  notifyChange();
 }
