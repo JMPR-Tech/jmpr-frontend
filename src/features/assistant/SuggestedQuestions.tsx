@@ -1,4 +1,10 @@
-import { suggestedAssistantQuestions } from "@/mocks/assistantMockResponses";
+// Só perguntas que o assistente responde bem com as regras do prompt, sem dados da conta.
+const suggestedAssistantQuestions = [
+  "O que é a Pausa Preventiva?",
+  "A Pausa Preventiva vale para Pix recebido?",
+  "Como reconhecer um golpe no Pix?",
+  "Um parente pediu dinheiro por um número novo. E agora?",
+];
 
 type SuggestedQuestionsProps = {
   onSelect: (question: string) => void;
