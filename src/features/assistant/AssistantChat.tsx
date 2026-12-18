@@ -322,7 +322,7 @@ export function AssistantChat() {
       </div>
 
       <footer className="shrink-0 border-t border-border bg-white p-3 sm:p-5">
-        {messages.length === 0 && conversationStatus === "ready" ? (
+        {conversationStatus === "ready" ? (
           <SuggestedQuestions
             onSelect={(question) => void sendMessage(question)}
           />
